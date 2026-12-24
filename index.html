@@ -61,7 +61,7 @@
                 </div>
                 <div>
                     <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">ISMS-P 인증제도 오답노트 문제은행 v1.0</h1>
-                    <p class="text-[11px] sm:text-xs text-slate-500">A열 주제 · B열 오답 · C열 정답 · 보기별 정·오답 판별</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">A열 주제 · B열 거짓 · C열 참 · 보기별 참·거짓 판별</p>
                 </div>
             </div>
             <button id="btnResetToSetup" type="button" class="hidden text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
@@ -87,7 +87,7 @@
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">1. 오답노트 데이터 불러오기</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            기본 구조는 <strong>A열: 주제 · B열: 오답 · C열: 정답</strong>입니다.
+                            기본 구조는 <strong>A열: 주제 · B열: 거짓 · C열: 참</strong>입니다.
                         </p>
                     </div>
                     <button id="btnLoadSample" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition shrink-0">
@@ -151,7 +151,7 @@
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">2. 데이터 미리보기 및 열(Column) 지정</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            상위 5행을 확인하고 <strong>주제(A) / 오답(B) / 정답(C)</strong> 열을 맞춰주세요.
+                            상위 5행을 확인하고 <strong>주제(A) / 거짓(B) / 참(C)</strong> 열을 맞춰주세요.
                         </p>
                     </div>
                     <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
@@ -166,11 +166,11 @@
                         <select id="mapTopicSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none"></select>
                     </div>
                     <div class="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200">
-                        <label for="mapWrongSelect" class="block text-xs font-bold text-rose-700 mb-1.5">오답 (Wrong) 열</label>
+                        <label for="mapWrongSelect" class="block text-xs font-bold text-rose-700 mb-1.5">거짓 (Wrong) 열</label>
                         <select id="mapWrongSelect" class="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none"></select>
                     </div>
                     <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
-                        <label for="mapCorrectSelect" class="block text-xs font-bold text-emerald-700 mb-1.5">정답 (Correct) 열</label>
+                        <label for="mapCorrectSelect" class="block text-xs font-bold text-emerald-700 mb-1.5">참 (Correct) 열</label>
                         <select id="mapCorrectSelect" class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none"></select>
                     </div>
                 </div>
@@ -226,8 +226,8 @@
                     <div>
                         <label for="questionTypeSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">보기 구성 성향 (제한 없음)</label>
                         <select id="questionTypeSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none">
-                            <option value="random">완전 무작위 (정답·오답 개수 제한 없음)</option>
-                            <option value="balanced">혼합 셔플 (정답·오답 섞어서 구성)</option>
+                            <option value="random">완전 무작위 (참·거짓 개수 제한 없음)</option>
+                            <option value="balanced">혼합 셔플 (참·거짓 섞어서 구성)</option>
                         </select>
                     </div>
                 </div>
@@ -254,8 +254,8 @@
                 <div class="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-600 mb-2">
                     <span id="progressText">문제 1 / 10</span>
                     <div class="flex items-center gap-3">
-                        <span class="text-emerald-600">정답 <span id="scoreCorrect">0</span></span>
-                        <span class="text-rose-600">오답 <span id="scoreWrong">0</span></span>
+                        <span class="text-emerald-600">참 <span id="scoreCorrect">0</span></span>
+                        <span class="text-rose-600">거짓 <span id="scoreWrong">0</span></span>
                     </div>
                 </div>
                 <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
@@ -277,7 +277,7 @@
                 </div>
 
                 <h3 id="qTitle" class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-5">
-                    다음 5개 보기마다 각각 <strong>정답</strong> 또는 <strong>오답</strong> 버튼을 눌러 판별하세요.
+                    다음 5개 보기마다 각각 <strong>참</strong> 또는 <strong>거짓</strong> 버튼을 눌러 판별하세요.
                 </h3>
 
                 <div id="optionsContainer" class="space-y-3"></div>
@@ -318,11 +318,11 @@
                         <div id="finalTotal" class="text-xl font-bold text-slate-900">0</div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                        <div class="text-xs text-emerald-700 mb-0.5">정답</div>
+                        <div class="text-xs text-emerald-700 mb-0.5">참</div>
                         <div id="finalCorrect" class="text-xl font-bold text-emerald-700">0</div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
-                        <div class="text-xs text-rose-700 mb-0.5">오답</div>
+                        <div class="text-xs text-rose-700 mb-0.5">거짓</div>
                         <div id="finalWrong" class="text-xl font-bold text-rose-700">0</div>
                     </div>
                 </div>
@@ -356,7 +356,7 @@
             "CCTV", "재해복구", "위험평가", "내부감사", "분리보관", "마스킹", "복구"
         ];
 
-        // A열: 주제 · B열: 오답 · C열: 정답
+        // A열: 주제 · B열: 거짓 · C열: 참
         const SAMPLE_DATA = [
             ["관리체계 수립 및 운영", "정보보호 및 개인정보보호 정책은 최초 1회만 제정하면 되며, 환경 변화가 있더라도 연 1회 검토할 필요는 없다.", "정보보호 및 개인정보보호 정책은 연 1회 이상 정기적으로 검토하여 환경 변화 등을 반영하고, 변경 시 경영진의 승인을 받아야 한다."],
             ["관리체계 수립 및 운영", "위험평가는 시스템 도입 시점에만 1회 수행하며, 정기적인 위험평가 주기는 수립하지 않아도 된다.", "조직은 관리적·기술적·물리적 영역에 대해 연 1회 이상 정기적인 위험평가를 수행하고 수용 가능한 위험 수준을 정해야 한다."],
