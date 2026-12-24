@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ISMS-P 오답노트 문제은행 (열 매핑 개선판)</title>
+    <title>ISMS-P 오답노트 문제은행 (열 매핑 개선판 · 보기별 정오답 판별)</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- SheetJS (Excel / CSV 로컬 파싱용) -->
@@ -21,10 +21,9 @@
                     }
                 }
             }
-        }
+        };
     </script>
     <style>
-        /* 모바일 Safari 터치 하이라이트 제거 및 부드러운 전환 */
         * {
             -webkit-tap-highlight-color: transparent;
         }
@@ -36,9 +35,8 @@
             transition: all 0.15s ease-in-out;
         }
         .option-card:active {
-            transform: scale(0.99);
+            transform: scale(0.995);
         }
-        /* 커스텀 스크롤바 (MS-Edge / Chrome) */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -63,16 +61,16 @@
                 </div>
                 <div>
                     <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">ISMS-P 오답노트 문제은행</h1>
-                    <p class="text-[11px] sm:text-xs text-slate-500">Excel / CSV / Google Sheets · 자동 열 감지 &amp; 수동 매핑 지원</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">Excel / CSV / Google Sheets · 자동 열 감지 &amp; 보기별 정·오답 판별</p>
                 </div>
             </div>
-            <button id="btnResetToSetup" class="hidden text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <button id="btnResetToSetup" type="button" class="hidden text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
                 설정 / 파일변경
             </button>
         </div>
     </header>
 
-    <!-- 알림 메시지 토스트 (alert 대체) -->
+    <!-- 알림 토스트 -->
     <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-800 transition-opacity duration-200">
         <span id="toastMsg"></span>
     </div>
@@ -83,7 +81,7 @@
         <!-- 1. 설정 및 데이터 불러오기 화면 -->
         <section id="setupScreen" class="space-y-5">
 
-            <!-- 1단계: 데이터 불러오기 카드 -->
+            <!-- 1단계: 데이터 불러오기 -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
@@ -100,7 +98,7 @@
                     </button>
                 </div>
 
-                <!-- 소스 선택 탭 (로컬 파일 / Google Sheets) -->
+                <!-- 소스 탭 -->
                 <div class="flex gap-2 p-1 bg-slate-100 rounded-xl mb-4">
                     <button type="button" data-tab="file" class="source-tab flex-1 py-2.5 px-3 rounded-lg text-sm font-bold bg-white text-blue-700 shadow-sm transition">
                         로컬 파일 업로드 (Excel/CSV)
@@ -110,7 +108,7 @@
                     </button>
                 </div>
 
-                <!-- 탭 1: 로컬 파일 업로드 -->
+                <!-- 탭 1: 파일 업로드 -->
                 <div id="tabPanelFile">
                     <label id="dropZone" for="fileInput" class="flex flex-col items-center justify-center w-full border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-6 sm:p-8 cursor-pointer transition text-center">
                         <svg class="w-10 h-10 text-blue-500 mb-3" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -122,46 +120,38 @@
                     </label>
                 </div>
 
-                <!-- 탭 2: Google Sheets URL 불러오기 -->
+                <!-- 탭 2: Google Sheets -->
                 <div id="tabPanelGsheet" class="hidden space-y-3">
                     <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200 text-xs sm:text-sm text-slate-700 space-y-1.5">
-                        <p class="font-bold text-blue-800 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            사전 설정 안내
-                        </p>
+                        <p class="font-bold text-blue-800">사전 설정 안내</p>
                         <p>1. Google Sheets 우측 상단 <strong>[공유]</strong> → 일반 액세스를 <strong>"링크가 있는 모든 사용자 (뷰어)"</strong>로 설정해 주세요.</p>
-                        <p>2. 여러 시트 탭이 있는 경우, 보고 있는 탭의 URL(끝에 <code>#gid=...</code> 포함)을 그대로 붙여넣으면 해당 탭을 자동으로 가져옵니다.</p>
+                        <p>2. 탭 URL(<code>#gid=...</code> 포함)을 그대로 붙여넣으면 해당 탭을 CSV로 가져옵니다.</p>
                     </div>
-
                     <div class="flex flex-col sm:flex-row gap-2.5">
                         <input id="gsheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none">
-                        <button id="btnLoadGsheet" type="button" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition shrink-0 flex items-center justify-center gap-2">
+                        <button id="btnLoadGsheet" type="button" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition shrink-0">
                             <span id="gsheetBtnText">시트 불러오기</span>
                         </button>
                     </div>
-
                     <div id="gsheetErrorBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800">
                         <div class="font-bold mb-1">Google Sheets 불러오기 실패</div>
                         <p id="gsheetErrorMsg" class="leading-relaxed"></p>
                     </div>
                 </div>
 
-                <!-- 현재 소스 상태 -->
                 <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <span id="sourceStatusText" class="text-xs text-slate-500">아직 불러온 데이터가 없습니다.</span>
                     <span id="detectedHintBadge" class="hidden text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200"></span>
                 </div>
             </div>
 
-            <!-- 2단계: 데이터 미리보기 및 열 매핑 카드 -->
+            <!-- 2단계: 데이터 미리보기 및 열 매핑 -->
             <div id="mappingCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">2. 데이터 미리보기 및 열(Column) 지정</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            아래 표의 상위 5행을 확인하고, <strong>주제 / 오답 / 정답</strong>이 들어 있는 열을 맞춰주세요.
+                            상위 5행을 확인하고 <strong>주제 / 오답 / 정답</strong>이 들어 있는 열을 맞춰주세요.
                         </p>
                     </div>
                     <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
@@ -170,23 +160,21 @@
                     </label>
                 </div>
 
-                <!-- 열 매핑 드롭다운 3개 -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <label for="mapTopicSelect" class="block text-xs font-bold text-slate-700 mb-1.5">주제 (Topic) 열</label>
-                        <select id="mapTopicSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"></select>
+                        <select id="mapTopicSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none"></select>
                     </div>
                     <div class="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200">
                         <label for="mapWrongSelect" class="block text-xs font-bold text-rose-700 mb-1.5">오답 (Wrong) 열</label>
-                        <select id="mapWrongSelect" class="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none"></select>
+                        <select id="mapWrongSelect" class="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none"></select>
                     </div>
                     <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
                         <label for="mapCorrectSelect" class="block text-xs font-bold text-emerald-700 mb-1.5">정답 (Correct) 열</label>
-                        <select id="mapCorrectSelect" class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"></select>
+                        <select id="mapCorrectSelect" class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none"></select>
                     </div>
                 </div>
 
-                <!-- 상위 5행 미리보기 테이블 -->
                 <div>
                     <div class="text-xs font-semibold text-slate-500 mb-2">데이터 미리보기 (상위 5행)</div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200">
@@ -197,7 +185,6 @@
                     </div>
                 </div>
 
-                <!-- 매핑 적용 요약 및 확인 버튼 -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
                     <div id="mappingSummaryText" class="text-sm text-slate-700">
                         유효 문항: <span class="font-bold text-blue-600">0</span>개
@@ -208,14 +195,13 @@
                 </div>
             </div>
 
-            <!-- 3단계: 분류 및 출제 설정 카드 -->
+            <!-- 3단계: 분류 및 출제 설정 -->
             <div id="quizConfigCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 class="text-lg font-bold text-slate-900">3. 분류 및 출제 설정</h2>
                     <span id="readyBadge" class="text-xs px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">출제 준비 완료</span>
                 </div>
 
-                <!-- 분류 모드 선택 -->
                 <div class="mb-5">
                     <p class="text-sm font-semibold text-slate-700 mb-2">그룹핑 / 필터링 모드</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -230,25 +216,22 @@
                     </div>
                 </div>
 
-                <!-- 세부 그룹 및 문제 유형 -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
                     <div>
                         <label id="groupSelectLabel" for="groupSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">주제 선택</label>
-                        <select id="groupSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none">
+                        <select id="groupSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none">
                             <option value="__ALL__">전체 혼합 출제</option>
                         </select>
                     </div>
                     <div>
-                        <label for="questionTypeSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">문제 유형 (5지선다 복수정답)</label>
-                        <select id="questionTypeSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none">
-                            <option value="random">혼합 (오답 모두 찾기 / 정답 모두 찾기)</option>
-                            <option value="find_wrong">오답 모두 찾기</option>
-                            <option value="find_correct">정답 모두 찾기</option>
+                        <label for="questionTypeSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">보기 구성 성향 (제한 없음)</label>
+                        <select id="questionTypeSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none">
+                            <option value="random">완전 무작위 (정답·오답 개수 제한 없음)</option>
+                            <option value="balanced">혼합 셔플 (정답·오답 섞어서 구성)</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- 출제 문항 수 -->
                 <div class="mb-6">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">출제 문항 수</label>
                     <div class="flex flex-wrap gap-2">
@@ -267,7 +250,6 @@
 
         <!-- 2. 문제 풀이 화면 -->
         <section id="quizScreen" class="hidden space-y-4">
-            <!-- 상단 진행바 및 점수 현황 -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
                 <div class="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-600 mb-2">
                     <span id="progressText">문제 1 / 10</span>
@@ -281,36 +263,30 @@
                 </div>
             </div>
 
-            <!-- 문제 카드 -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-                <!-- 배지 영역 -->
                 <div class="flex flex-wrap items-center gap-2 mb-3">
-                    <span id="qTypeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-                        오답 모두 찾기
+                    <span id="qTypeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
+                        보기별 정·오답 판별
                     </span>
                     <span id="qGroupBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
                         주제
                     </span>
                     <span id="qAnswerCountHint" class="text-xs text-slate-500 font-medium ml-auto">
-                        복수 선택 가능
+                        선택 완료 0 / 5
                     </span>
                 </div>
 
-                <!-- 문제 지문 -->
                 <h3 id="qTitle" class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-5">
-                    다음 5개 보기 중 ISMS-P 인증기준에 대한 <span class="text-rose-600 underline decoration-2 underline-offset-4">오답을 모두 고르세요</span>.
+                    다음 5개 보기마다 각각 <strong>정답</strong> 또는 <strong>오답</strong> 버튼을 눌러 판별하세요.
                 </h3>
 
-                <!-- 5지선다 보기 리스트 -->
                 <div id="optionsContainer" class="space-y-3"></div>
 
-                <!-- 채점 결과 배너 -->
                 <div id="resultBanner" class="hidden mt-5 p-4 rounded-xl border text-sm font-bold flex flex-wrap items-center justify-between gap-2">
-                    <span id="resultBannerText">정답입니다!</span>
+                    <span id="resultBannerText"></span>
                     <span id="resultBannerDetail" class="text-xs font-medium"></span>
                 </div>
 
-                <!-- 하단 버튼 -->
                 <div class="mt-6 flex flex-col sm:flex-row gap-3">
                     <button id="btnCheckAnswer" type="button" class="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-sm transition">
                         정답 확인
@@ -331,20 +307,20 @@
                     </svg>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">학습이 완료되었습니다!</h2>
-                <p id="finalSummaryText" class="text-sm text-slate-500 mb-6">총 10문제 중 8문제를 맞혔습니다.</p>
+                <p id="finalSummaryText" class="text-sm text-slate-500 mb-6"></p>
 
                 <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-7">
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <div class="text-xs text-slate-500 mb-0.5">전체</div>
-                        <div id="finalTotal" class="text-xl font-bold text-slate-900">10</div>
+                        <div id="finalTotal" class="text-xl font-bold text-slate-900">0</div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
                         <div class="text-xs text-emerald-700 mb-0.5">정답</div>
-                        <div id="finalCorrect" class="text-xl font-bold text-emerald-700">8</div>
+                        <div id="finalCorrect" class="text-xl font-bold text-emerald-700">0</div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
                         <div class="text-xs text-rose-700 mb-0.5">오답</div>
-                        <div id="finalWrong" class="text-xl font-bold text-rose-700">2</div>
+                        <div id="finalWrong" class="text-xl font-bold text-rose-700">0</div>
                     </div>
                 </div>
 
@@ -364,17 +340,11 @@
 
     </main>
 
-    <!-- 푸터 -->
     <footer class="py-4 text-center text-xs text-slate-400 px-4">
-        ISMS-P 오답노트 문제은행 · 모든 데이터 처리는 브라우저 내에서 로컬(정적)로 안전하게 수행됩니다.
+        ISMS-P 오답노트 문제은행 · 모든 데이터 처리는 브라우저 내에서 로컬(정적)로 수행됩니다.
     </footer>
 
     <script>
-        /**
-         * ==========================================
-         * 1. 전역 상태 및 ISMS-P 핵심 키워드 사전
-         * ==========================================
-         */
         const ISMSP_KEYWORDS = [
             "암호화", "접근통제", "로그", "백업", "위탁", "파기", "인증", "권한",
             "취약점", "개인정보", "동의", "침해사고", "교육", "감사", "보호대책",
@@ -383,16 +353,34 @@
             "CCTV", "재해복구", "위험평가", "내부감사", "분리보관", "마스킹", "복구"
         ];
 
+        const SAMPLE_DATA = [
+            ["관리체계 수립 및 운영", "정보보호 및 개인정보보호 정책은 최초 1회만 제정하면 되며, 환경 변화가 있더라도 연 1회 검토할 필요는 없다.", "정보보호 및 개인정보보호 정책은 연 1회 이상 정기적으로 검토하여 환경 변화 등을 반영하고, 변경 시 경영진의 승인을 받아야 한다."],
+            ["관리체계 수립 및 운영", "위험평가는 시스템 도입 시점에만 1회 수행하며, 정기적인 위험평가 주기는 수립하지 않아도 된다.", "조직은 관리적·기술적·물리적 영역에 대해 연 1회 이상 정기적인 위험평가를 수행하고 수용 가능한 위험 수준을 정해야 한다."],
+            ["관리체계 수립 및 운영", "내부감사는 담당자가 본인이 수행한 보안 업무를 직접 감사하여 효율성을 높여야 한다.", "내부감사는 독립성과 객관성을 확보하기 위해 감사 대상 업무와 직접 관련이 없는 인력 또는 외부 전문가가 수행해야 한다."],
+            ["보호대책 - 접근통제", "정보시스템의 관리자 계정은 업무 편의를 위해 담당자 전원이 하나의 공용 계정을 공유하여 사용하는 것이 원칙이다.", "정보시스템 및 개인정보처리시스템의 관리자 계정은 원칙적으로 공유를 금지하며, 사용자별로 고유한 계정을 부여하여 책임추적성을 확보해야 한다."],
+            ["보호대책 - 접근통제", "퇴직자 및 직무 변경자의 접근권한은 분기별로 일괄 모아서 회수해도 무방하다.", "인사변동(퇴직, 직무 변경 등) 발생 시 지체 없이 접근권한을 변경 또는 회수해야 한다."],
+            ["보호대책 - 암호화", "비밀번호는 복호화가 가능한 양방향 암호화 알고리즘(AES 등)으로 저장하여 분실 시 원문을 알려주어야 한다.", "비밀번호는 복호화되지 않도록 안전한 일방향 암호화 알고리즘(SHA-256 이상 등)으로 저장해야 한다."],
+            ["보호대책 - 암호화", "내부 네트워크 구간에서는 개인정보 및 인증정보를 평문으로 전송해도 안전하다.", "개인정보 및 인증정보는 정보통신망을 통해 송수신할 때 안전한 암호화 프로토콜(TLS 등)을 사용하여 암호화해야 한다."],
+            ["보호대책 - 로그 및 백업", "개인정보처리시스템의 접속기록은 최소 6개월 이상 보관하면 되며, 월 1회 점검 의무는 없다.", "개인정보처리시스템의 접속기록은 최소 1년 이상 보관하고 월 1회 이상 정기적으로 점검해야 한다."],
+            ["보호대책 - 로그 및 백업", "백업 데이터는 원본 시스템과 동일한 물리적 공간에 보관하여 복구 시간을 단축하는 것이 가장 바람직하다.", "백업 데이터는 재해·재난에 대비하여 원본 시스템과 물리적으로 분리된 안전한 장소에 보관하고, 정기적으로 복구 테스트를 수행해야 한다."],
+            ["보호대책 - 취약점 점검", "신규 시스템 오픈 후에는 취약점 점검을 생략하고, 운영 중 장애가 발생했을 때만 점검한다.", "신규 또는 변경된 정보시스템에 대해 오픈 전·후 및 연 1회 이상 정기적으로 취약점 점검을 수행해야 한다."],
+            ["보호대책 - 침해사고 및 네트워크", "침해사고 발생 시 내부에서만 조용히 복구하고, 관련 로그 및 증거자료는 즉시 삭제하여 보안을 유지한다.", "침해사고 발생 시 원인 분석 및 재발 방지를 위해 관련 로그와 증거자료를 안전하게 보전하고 대응 절차를 이행해야 한다."],
+            ["보호대책 - 침해사고 및 네트워크", "개인정보처리시스템을 운영하는 망분리 대상자는 업무망에서 외부 인터넷에 자유롭게 상시 접속할 수 있어야 한다.", "망분리 대상자의 업무망은 외부 인터넷망과 물리적 또는 논리적으로 분리하여 악성코드 감염 및 정보 유출 위험을 최소화해야 한다."],
+            ["개인정보 처리단계별 요구사항", "개인정보의 보유기간이 경과하거나 처리 목적이 달성된 경우, 향후 마케팅 활용을 위해 분리보관하여 계속 보유할 수 있다.", "보유기간 경과 또는 처리 목적 달성 등 개인정보가 불필요하게 되었을 때에는 지체 없이 안전하게 파기해야 한다."],
+            ["개인정보 처리단계별 요구사항", "개인정보 처리 업무를 외부에 위탁할 때에는 구두 합의만으로도 가능하며, 수탁자에 대한 교육 및 감독 의무는 없다.", "개인정보 처리 위탁 시 문서로 위탁계약을 체결하고, 수탁자에 대한 교육과 정기적 관리·감독을 수행해야 한다."],
+            ["보호대책 - 물리적 보안", "전산실 등 보호구역의 출입통제 장치는 편의상 상시 개방해 두고 CCTV만 설치하면 충분하다.", "전산실 등 보호구역은 인가된 인원만 출입할 수 있도록 출입통제 장치를 운영하고 출입 이력을 기록·관리해야 한다."]
+        ];
+
         const state = {
-            rawRows: [],            // SheetJS에서 읽은 원본 2차원 배열
-            maxCols: 0,             // 최대 열 개수
+            rawRows: [],
+            maxCols: 0,
             colMap: { topic: 0, wrong: 1, correct: 2 },
-            rawItems: [],           // 매핑 후 { id, topic, wrongText, correctText, keywords[] }
+            rawItems: [],
             topics: [],
             keywordMap: {},
-            mode: 'topic',          // 'topic' | 'keyword'
+            mode: 'topic',
             selectedGroup: '__ALL__',
-            questionType: 'random', // 'random' | 'find_wrong' | 'find_correct'
+            optionBuildMode: 'random',
             questionCount: 10,
             quizList: [],
             wrongQuizList: [],
@@ -402,32 +390,6 @@
             isAnswered: false
         };
 
-        /**
-         * 테스트용 ISMS-P 오답노트 샘플 데이터 (15문항: 주제, 오답, 정답)
-         */
-        const SAMPLE_DATA = [
-            ["관리체계 수립 및 운영", "정보보호 및 개인정보보호 정책은 최초 1회만 제정하면 되며, 환경 변화가 있더라도 연 1회 검토할 필요는 없다.", "정보보호 및 개인정보보호 정책은 연 1회 이상 정기적으로 검토하여 환경 변화 등을 반영하고, 변경 시 경영진의 승인을 받아야 한다."],
-            ["관리체계 수립 및 운영", "위험평가는 시스템 도입 시점에만 1회 수행하며, 정기적인 위험평가 주기는 수립하지 않아도 된다.", "조직은 관리적·기술적·물리적 영역에 대해 연 1회 이상 정기적인 위험평가를 수행하고 수용 가능한 위험 수준을 정해야 한다."],
-            ["관리체계 수립 및 운영", "내부감사는 담당자가 본인이 수행한 보안 업무를 직접 감사하여 효율성을 높여야 한다.", "내부감사는 독립성과 객관성을 확보하기 위해 감사 대상 업무와 직접 관련이 없는 인력 또는 외부 전문가가 수행해야 한다."],
-            ["보호대책 - 접근통제", "정보시스템의 관리자 계정은 업무 편의를 위해 담당자 전원이 하나의 공용 계정을 공유하여 사용하는 것이 원칙이다.", "정보시스템 및 개인정보처리시스템의 관리자 계정은 원칙적으로 공유를 금지하며, 사용자별로 고유한 계정을 부여하여 책임추적성을 확보해야 한다."],
-            ["보호대책 - 접근통제", "퇴직자 및 직무 변경자의 접근권한은 분기별로 일괄 모아서 회수해도 무방하다.", "인사변동(퇴직, 직무 변경 등) 발생 시 지체 없이 접근권한을 변경 또는 회수해야 한다."],
-            ["보호대책 - 암호화", "비밀번호는 복호화가 가능한 양방향 암호화 알고리즘(AES 등)으로 저장하여 분실 시 원문을 알려주어야 한다.", "비밀번호는 복호화되지 않도록 안전한 일방향 암호화 알고리즘(SHA-256 이상 등)으로 저장해야 한다."],
-            ["보호대책 - 암호화", "내부 네트워크 구간에서는 개인정보 및 인증정보를 평문으로 전송해도 안전하다.", "개인정보 및 인증정보는 정보통신망을 통해 송수신할 때 안전한 암호화 프로토콜(TLS 등)을 사용하여 암호화해야 한다."],
-            ["보호대책 - 로그 및 백업", "개인정보처리시스템의 접속기록은 최소 6개월 이상 보관하면 되며, 월 1회 점검 의무는 없다.", "개인정보처리시스템의 접속기록은 최소 1년 이상(5만명 이상 정보주체 또는 고유식별·민감정보 처리 시 2년 이상) 보관하고 월 1회 이상 정기적으로 점검해야 한다."],
-            ["보호대책 - 로그 및 백업", "백업 데이터는 원본 시스템과 동일한 물리적 공간에 보관하여 복구 시간을 단축하는 것이 가장 바람직하다.", "백업 데이터는 재해·재난에 대비하여 원본 시스템과 물리적으로 분리된 안전한 장소(원격지 등)에 보관하고, 정기적으로 복구 테스트를 수행해야 한다."],
-            ["보호대책 - 취약점 점검", "신규 시스템 오픈 후에는 취약점 점검을 생략하고, 운영 중 장애가 발생했을 때만 점검한다.", "신규 또는 변경된 정보시스템에 대해 오픈 전·후 및 연 1회 이상 정기적으로 취약점 점검을 수행하고 조치 계획을 수립·이행해야 한다."],
-            ["보호대책 - 침해사고 및 네트워크", "침해사고 발생 시 내부에서만 조용히 복구하고, 관련 로그 및 증거자료는 즉시 삭제하여 보안을 유지한다.", "침해사고 발생 시 원인 분석 및 재발 방지를 위해 관련 로그와 증거자료를 안전하게 보전하고, 법령에 따라 관계기관 신고 및 대응 절차를 이행해야 한다."],
-            ["보호대책 - 침해사고 및 네트워크", "개인정보처리시스템을 운영하는 망분리 대상자는 업무망에서 외부 인터넷에 자유롭게 상시 접속할 수 있어야 한다.", "망분리 대상자의 업무망은 외부 인터넷망과 물리적 또는 논리적으로 분리하여 악성코드 감염 및 정보 유출 위험을 최소화해야 한다."],
-            ["개인정보 처리단계별 요구사항", "개인정보의 보유기간이 경과하거나 처리 목적이 달성된 경우, 향후 마케팅 활용을 위해 분리보관하여 계속 보유할 수 있다.", "보유기간 경과 또는 처리 목적 달성 등 개인정보가 불필요하게 되었을 때에는 지체 없이 복구 또는 재생되지 않도록 안전하게 파기해야 한다."],
-            ["개인정보 처리단계별 요구사항", "개인정보 처리 업무를 외부에 위탁할 때에는 구두 합의만으로도 가능하며, 수탁자에 대한 교육 및 감독 의무는 없다.", "개인정보 처리 위탁 시 문서로 위탁계약을 체결하고, 개인정보 처리방침에 위탁 사실을 공개하며 수탁자에 대한 교육과 정기적 관리·감독을 수행해야 한다."],
-            ["보호대책 - 물리적 보안", "전산실 등 보호구역의 출입통제 장치는 편의상 상시 개방해 두고 CCTV만 설치하면 충분하다.", "전산실 등 보호구역은 인가된 인원만 출입할 수 있도록 출입통제 장치를 운영하고, 출입 이력 및 반출입 기록을 기록·관리해야 한다."]
-        ];
-
-        /**
-         * ==========================================
-         * 2. DOM 요소 캐싱
-         * ==========================================
-         */
         const els = {
             setupScreen: document.getElementById('setupScreen'),
             quizScreen: document.getElementById('quizScreen'),
@@ -486,19 +448,12 @@
             btnBackToSetup: document.getElementById('btnBackToSetup'),
         };
 
-        /**
-         * ==========================================
-         * 3. 유틸리티 함수
-         * ==========================================
-         */
         let toastTimer = null;
-        function showToast(msg, duration = 3000) {
+        function showToast(msg, duration = 2800) {
             els.toastMsg.textContent = msg;
             els.toastBox.classList.remove('hidden');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                els.toastBox.classList.add('hidden');
-            }, duration);
+            toastTimer = setTimeout(() => els.toastBox.classList.add('hidden'), duration);
         }
 
         function shuffle(arr) {
@@ -510,7 +465,6 @@
             return copy;
         }
 
-        /** 열 인덱스(0, 1, 2...)를 엑셀 알파벳(A, B, C...)으로 변환 */
         function indexToColLetter(idx) {
             let letter = '';
             let temp = idx;
@@ -521,692 +475,543 @@
             return letter;
         }
 
-        /** HTML 이스케이프 (XSS 및 깨짐 방지) */
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         function extractKeywords(text) {
-            const found = [];
-            for (const kw of ISMSP_KEYWORDS) {
-                if (text.includes(kw)) found.push(kw);
-            }
-            return found.length > 0 ? found : ['기타 공통'];
+            const src = String(text ?? '');
+            return ISMSP_KEYWORDS.filter(kw => src.includes(kw));
         }
 
-        function parseGoogleSheetUrl(url) {
-            const trimmed = url.trim();
-            const idMatch = trimmed.match(/\/d\/([a-zA-Z0-9-_]+)/);
-            if (!idMatch) return null;
-            const sheetId = idMatch[1];
-            const gidMatch = trimmed.match(/[#&?]gid=([0-9]+)/);
-            const gid = gidMatch ? gidMatch[1] : '0';
-            return { sheetId, gid };
+        function showScreen(name) {
+            els.setupScreen.classList.toggle('hidden', name !== 'setup');
+            els.quizScreen.classList.toggle('hidden', name !== 'quiz');
+            els.resultScreen.classList.toggle('hidden', name !== 'result');
+            els.btnResetToSetup.classList.toggle('hidden', name === 'setup');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        /**
-         * ==========================================
-         * 4. 데이터 소스 탭 & 파일/시트 파싱
-         * ==========================================
-         */
-        document.querySelectorAll('.source-tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                const target = tab.dataset.tab;
-                document.querySelectorAll('.source-tab').forEach(t => {
-                    t.classList.remove('bg-white', 'text-blue-700', 'shadow-sm', 'font-bold');
-                    t.classList.add('text-slate-600', 'font-semibold');
-                });
-                tab.classList.add('bg-white', 'text-blue-700', 'shadow-sm', 'font-bold');
-                tab.classList.remove('text-slate-600', 'font-semibold');
-
-                if (target === 'file') {
-                    els.tabPanelFile.classList.remove('hidden');
-                    els.tabPanelGsheet.classList.add('hidden');
-                } else {
-                    els.tabPanelFile.classList.add('hidden');
-                    els.tabPanelGsheet.classList.remove('hidden');
+        function autoDetectColumns(rows) {
+            const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+            const nonEmptyCounts = Array.from({ length: maxCols }, () => 0);
+            rows.slice(0, 20).forEach(r => {
+                for (let c = 0; c < maxCols; c++) {
+                    if (String(r[c] ?? '').trim() !== '') nonEmptyCounts[c]++;
                 }
             });
-        });
+            const activeCols = nonEmptyCounts
+                .map((cnt, idx) => ({ cnt, idx }))
+                .filter(x => x.cnt > 0)
+                .map(x => x.idx);
 
-        /**
-         * 읽어들인 원본 2차원 배열을 저장하고 열 자동 감지 + 미리보기 렌더링
-         */
-        function onRawRowsLoaded(rows, sourceLabel) {
-            if (!rows || rows.length === 0) {
-                showToast('읽어온 데이터가 비어 있습니다.');
-                return;
+            let topic = 0, wrong = 1, correct = 2;
+            if (activeCols.length >= 3) {
+                [topic, wrong, correct] = activeCols.slice(0, 3);
+            } else if (activeCols.length === 2) {
+                topic = -1;
+                [wrong, correct] = activeCols;
             }
+            return { maxCols, colMap: { topic, wrong, correct }, activeCols };
+        }
 
-            // 최대 열 개수 계산
-            let maxCols = 0;
-            for (const row of rows) {
-                if (Array.isArray(row) && row.length > maxCols) {
-                    maxCols = row.length;
-                }
-            }
-            if (maxCols < 3) {
-                showToast('최소 3개 이상의 열(주제, 오답, 정답)이 필요합니다.');
-                return;
-            }
+        function populateColumnSelects() {
+            const options = [
+                `<option value="-1">(없음 / 전체)</option>`,
+                ...Array.from({ length: state.maxCols }, (_, idx) =>
+                    `<option value="${idx}">${indexToColLetter(idx)}열</option>`
+                )
+            ].join('');
 
-            state.rawRows = rows;
-            state.maxCols = maxCols;
-            els.sourceStatusText.textContent = `현재 소스: ${sourceLabel} (총 ${rows.length}행 / ${maxCols}열)`;
+            els.mapTopicSelect.innerHTML = options;
+            els.mapWrongSelect.innerHTML = options;
+            els.mapCorrectSelect.innerHTML = options;
 
-            // 상위 5행 기준으로 A, B열이 비어 있는지 자동 감지
+            els.mapTopicSelect.value = String(state.colMap.topic);
+            els.mapWrongSelect.value = String(state.colMap.wrong);
+            els.mapCorrectSelect.value = String(state.colMap.correct);
+        }
+
+        function renderPreview() {
+            const { topic, wrong, correct } = state.colMap;
+            const hasHeader = els.chkHasHeader.checked;
+            const rows = state.rawRows;
+
+            const headers = Array.from({ length: state.maxCols }, (_, idx) => {
+                const tags = [];
+                if (idx === topic) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">주제</span>');
+                if (idx === wrong) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">오답</span>');
+                if (idx === correct) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">정답</span>');
+                return `<th class="px-3 py-2 font-bold whitespace-nowrap">${indexToColLetter(idx)}열${tags.join('')}</th>`;
+            }).join('');
+            els.previewThead.innerHTML = `<tr>${headers}</tr>`;
+
             const previewRows = rows.slice(0, 5);
-            const isColEmpty = (colIdx) => previewRows.every(r => String(r[colIdx] ?? '').trim() === '');
+            els.previewTbody.innerHTML = previewRows.map((r, rIdx) => {
+                const cells = Array.from({ length: state.maxCols }, (_, cIdx) => {
+                    const val = escapeHtml(r[cIdx] ?? '');
+                    const isHeaderRow = hasHeader && rIdx === 0;
+                    return `<td class="px-3 py-2 max-w-[240px] truncate ${isHeaderRow ? 'font-bold text-slate-500 bg-slate-50' : 'text-slate-700'}" title="${val}">${val || '<span class="text-slate-300">-</span>'}</td>`;
+                }).join('');
+                return `<tr>${cells}</tr>`;
+            }).join('');
 
-            if (maxCols >= 5 && isColEmpty(0) && isColEmpty(1)) {
-                state.colMap = { topic: 2, wrong: 3, correct: 4 }; // C, D, E
-                els.detectedHintBadge.textContent = '자동 감지: A·B열 비어 있음 → C(주제), D(오답), E(정답)';
-                els.detectedHintBadge.classList.remove('hidden');
-            } else {
-                state.colMap = { topic: 0, wrong: 1, correct: 2 }; // A, B, C
-                els.detectedHintBadge.textContent = '자동 감지: A(주제), B(오답), C(정답)';
-                els.detectedHintBadge.classList.remove('hidden');
-            }
+            const dataRows = hasHeader ? rows.slice(1) : rows;
+            const validCount = dataRows.filter(r => {
+                const w = wrong >= 0 ? String(r[wrong] ?? '').trim() : '';
+                const c = correct >= 0 ? String(r[correct] ?? '').trim() : '';
+                return w && c;
+            }).length;
 
-            populateMappingDropdowns();
-            renderPreviewTable();
-            updateMappingSummary();
+            els.mappingSummaryText.innerHTML = `유효 문항: <span class="font-bold text-blue-600">${validCount}</span>개`;
+        }
+
+        function setRawRows(rows, sourceLabel) {
+            const cleanRows = (rows || []).filter(r => Array.isArray(r) && r.some(v => String(v ?? '').trim() !== ''));
+            state.rawRows = cleanRows;
+            const detected = autoDetectColumns(cleanRows);
+            state.maxCols = detected.maxCols;
+            state.colMap = detected.colMap;
+
+            populateColumnSelects();
+            renderPreview();
 
             els.mappingCard.classList.remove('hidden');
-            els.quizConfigCard.classList.add('hidden');
-            showToast('데이터를 불러왔습니다. 미리보기와 열 매핑을 확인해 주세요.');
+            els.sourceStatusText.textContent = `${sourceLabel} (${cleanRows.length}행 로드됨)`;
+            const hintCols = detected.activeCols.map(i => `${indexToColLetter(i)}열`).join(', ');
+            els.detectedHintBadge.textContent = `감지된 열: ${hintCols || '없음'}`;
+            els.detectedHintBadge.classList.remove('hidden');
         }
 
-        function populateMappingDropdowns() {
-            const selects = [
-                { el: els.mapTopicSelect, val: state.colMap.topic },
-                { el: els.mapWrongSelect, val: state.colMap.wrong },
-                { el: els.mapCorrectSelect, val: state.colMap.correct },
-            ];
-            selects.forEach(({ el, val }) => {
-                el.innerHTML = '';
-                for (let c = 0; c < state.maxCols; c++) {
-                    const letter = indexToColLetter(c);
-                    const sampleVal = String(state.rawRows[0]?.[c] ?? '').trim();
-                    const previewLabel = sampleVal ? ` (${sampleVal.slice(0, 12)}${sampleVal.length > 12 ? '…' : ''})` : ' (빈 열)';
-                    const opt = document.createElement('option');
-                    opt.value = c;
-                    opt.textContent = `${letter}열${previewLabel}`;
-                    if (c === val) opt.selected = true;
-                    el.appendChild(opt);
-                }
-            });
-        }
-
-        function renderPreviewTable() {
-            // 헤더 (A, B, C...)
-            let headHtml = '<tr><th class="px-2.5 py-2 border-b border-r border-slate-200 text-center w-10">#</th>';
-            for (let c = 0; c < state.maxCols; c++) {
-                const letter = indexToColLetter(c);
-                let badge = '';
-                if (c === state.colMap.topic) badge = ' <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-700 text-white text-[10px]">주제</span>';
-                else if (c === state.colMap.wrong) badge = ' <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">오답</span>';
-                else if (c === state.colMap.correct) badge = ' <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">정답</span>';
-                headHtml += `<th class="px-3 py-2 border-b border-r border-slate-200 font-bold whitespace-nowrap">${letter}열${badge}</th>`;
+        function applyMapping() {
+            const { topic, wrong, correct } = state.colMap;
+            if (wrong < 0 || correct < 0 || wrong === correct) {
+                showToast('오답 열과 정답 열을 서로 다르게 지정해 주세요.');
+                return;
             }
-            headHtml += '</tr>';
-            els.previewThead.innerHTML = headHtml;
 
-            // 상위 5행
-            const previewRows = state.rawRows.slice(0, 5);
-            let bodyHtml = '';
-            previewRows.forEach((row, rIdx) => {
-                const isSkippedHeader = rIdx === 0 && els.chkHasHeader.checked;
-                bodyHtml += `<tr class="${isSkippedHeader ? 'bg-slate-50 text-slate-400 line-through' : ''}">`;
-                bodyHtml += `<td class="px-2.5 py-2 border-r border-slate-200 text-center font-semibold bg-slate-50">${rIdx + 1}</td>`;
-                for (let c = 0; c < state.maxCols; c++) {
-                    const val = String(row[c] ?? '').trim();
-                    const display = val ? escapeHtml(val.length > 45 ? val.slice(0, 45) + '…' : val) : '<span class="text-slate-300">-</span>';
-                    bodyHtml += `<td class="px-3 py-2 border-r border-slate-200 max-w-[220px] truncate">${display}</td>`;
-                }
-                bodyHtml += '</tr>';
+            const dataRows = els.chkHasHeader.checked ? state.rawRows.slice(1) : state.rawRows;
+            const items = [];
+            dataRows.forEach((r, idx) => {
+                const w = String(r[wrong] ?? '').trim();
+                const c = String(r[correct] ?? '').trim();
+                if (!w || !c) return;
+                const t = topic >= 0 ? (String(r[topic] ?? '').trim() || '미분류') : '전체';
+                items.push({
+                    id: idx,
+                    topic: t,
+                    wrongText: w,
+                    correctText: c,
+                    keywords: Array.from(new Set([...extractKeywords(w), ...extractKeywords(c)]))
+                });
             });
-            els.previewTbody.innerHTML = bodyHtml;
-        }
 
-        function updateMappingSummary() {
-            const startIdx = els.chkHasHeader.checked ? 1 : 0;
-            let validCount = 0;
-            for (let i = startIdx; i < state.rawRows.length; i++) {
-                const row = state.rawRows[i];
-                const wrong = String(row[state.colMap.wrong] ?? '').trim();
-                const correct = String(row[state.colMap.correct] ?? '').trim();
-                if (wrong && correct) validCount++;
+            if (items.length < 2) {
+                showToast('유효 문항이 최소 2개 이상 필요합니다.');
+                return;
             }
-            els.mappingSummaryText.innerHTML = `현재 열 설정 기준 유효 문항: <span class="font-bold text-blue-600">${validCount}</span>개`;
-            return validCount;
-        }
 
-        [
-            { el: els.mapTopicSelect, key: 'topic' },
-            { el: els.mapWrongSelect, key: 'wrong' },
-            { el: els.mapCorrectSelect, key: 'correct' },
-        ].forEach(({ el, key }) => {
-            el.addEventListener('change', (e) => {
-                state.colMap[key] = parseInt(e.target.value, 10);
-                renderPreviewTable();
-                updateMappingSummary();
-            });
-        });
+            state.rawItems = items;
+            state.topics = Array.from(new Set(items.map(x => x.topic)));
 
-        els.chkHasHeader.addEventListener('change', () => {
-            if (state.rawRows.length === 0) return;
-            renderPreviewTable();
-            updateMappingSummary();
-        });
-
-        // 매핑 확정 → 문제은행 데이터 생성
-        els.btnApplyMapping.addEventListener('click', () => {
-            const startIdx = els.chkHasHeader.checked ? 1 : 0;
-            const parsed = [];
-            const topicSet = new Set();
             const kwMap = {};
-
-            for (let i = startIdx; i < state.rawRows.length; i++) {
-                const row = state.rawRows[i];
-                const topic = String(row[state.colMap.topic] ?? '').trim() || '주제 미지정';
-                const wrongText = String(row[state.colMap.wrong] ?? '').trim();
-                const correctText = String(row[state.colMap.correct] ?? '').trim();
-
-                if (!wrongText || !correctText) continue;
-
-                const keywords = extractKeywords(`${wrongText} ${correctText}`);
-                const item = {
-                    id: `${i}_${Date.now()}_${Math.random()}`,
-                    topic,
-                    wrongText,
-                    correctText,
-                    keywords
-                };
-                parsed.push(item);
-                topicSet.add(topic);
-                keywords.forEach(kw => {
+            items.forEach(item => {
+                item.keywords.forEach(kw => {
                     if (!kwMap[kw]) kwMap[kw] = [];
                     kwMap[kw].push(item);
                 });
-            }
-
-            if (parsed.length < 3) {
-                showToast('유효한 문항이 부족합니다. (최소 3개 이상 필요) 열 매핑을 다시 확인해 주세요.');
-                return;
-            }
-
-            state.rawItems = parsed;
-            state.topics = Array.from(topicSet).sort();
+            });
             state.keywordMap = kwMap;
 
-            els.readyBadge.textContent = `출제 준비 완료 (${parsed.length}문항 · 주제 ${state.topics.length}개)`;
+            refreshGroupSelect();
             els.quizConfigCard.classList.remove('hidden');
-            updateGroupSelectOptions();
-            els.quizConfigCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            showToast(`총 ${parsed.length}개 문항이 준비되었습니다!`);
-        });
-
-        // 로컬 파일 처리 (SheetJS: blankrows: false, defval: "" 적용)
-        function handleFile(file) {
-            if (!file) return;
-            els.fileNameDisplay.textContent = `선택된 파일: ${file.name}`;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", blankrows: false });
-                    onRawRowsLoaded(rows, file.name);
-                } catch (err) {
-                    console.error(err);
-                    showToast('파일 파싱 중 오류가 발생했습니다. (.xlsx, .xls, .csv 확인)');
-                }
-            };
-            reader.readAsArrayBuffer(file);
+            showToast(`${items.length}개 문항으로 출제 준비가 완료되었습니다.`);
         }
 
-        // Google Sheets URL 불러오기
-        async function loadGoogleSheet(url) {
-            els.gsheetErrorBox.classList.add('hidden');
-            const parsedUrl = parseGoogleSheetUrl(url);
-            if (!parsedUrl) {
-                els.gsheetErrorMsg.textContent = '올바른 Google Sheets URL이 아닙니다. 주소창의 전체 URL(https://docs.google.com/spreadsheets/d/...)을 복사해 붙여넣어 주세요.';
-                els.gsheetErrorBox.classList.remove('hidden');
-                return;
-            }
+        function refreshGroupSelect() {
+            const isTopic = state.mode === 'topic';
+            els.groupSelectLabel.textContent = isTopic ? '주제 선택' : '키워드 그룹 선택';
 
-            const exportUrl = `https://docs.google.com/spreadsheets/d/${parsedUrl.sheetId}/export?format=csv&gid=${parsedUrl.gid}`;
-            els.btnLoadGsheet.disabled = true;
-            els.gsheetBtnText.textContent = '불러오는 중...';
-
-            try {
-                const res = await fetch(exportUrl, { method: 'GET' });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const csvText = await res.text();
-
-                if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.trim().startsWith('<html')) {
-                    throw new Error('PRIVATE_SHEET');
-                }
-
-                const workbook = XLSX.read(csvText, { type: 'string' });
-                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "", blankrows: false });
-                onRawRowsLoaded(rows, `Google Sheets (gid: ${parsedUrl.gid})`);
-            } catch (err) {
-                console.error(err);
-                let msg = '시트를 가져오지 못했습니다. ';
-                if (err.message === 'PRIVATE_SHEET' || err.message.includes('401') || err.message.includes('403')) {
-                    msg += '해당 시트가 비공개 상태입니다. 우측 상단 [공유] → "링크가 있는 모든 사용자 (뷰어)"로 변경 후 다시 시도해 주세요.';
-                } else {
-                    msg += '브라우저 보안(CORS) 또는 네트워크 제한으로 차단되었을 수 있습니다. 시트 공유 권한을 확인하거나, [파일 → 다운로드 → .xlsx 또는 .csv]로 저장 후 로컬 파일 탭에서 업로드해 주세요.';
-                }
-                els.gsheetErrorMsg.textContent = msg;
-                els.gsheetErrorBox.classList.remove('hidden');
-                showToast('Google Sheets 불러오기에 실패했습니다.');
-            } finally {
-                els.btnLoadGsheet.disabled = false;
-                els.gsheetBtnText.textContent = '시트 불러오기';
-            }
-        }
-
-        // 파일 입력 & 드래그 앤 드롭 이벤트
-        els.fileInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
-        });
-        ['dragenter', 'dragover'].forEach(evtName => {
-            els.dropZone.addEventListener(evtName, (e) => {
-                e.preventDefault();
-                els.dropZone.classList.add('border-blue-600', 'bg-blue-100/70');
-            });
-        });
-        ['dragleave', 'drop'].forEach(evtName => {
-            els.dropZone.addEventListener(evtName, (e) => {
-                e.preventDefault();
-                els.dropZone.classList.remove('border-blue-600', 'bg-blue-100/70');
-            });
-        });
-        els.dropZone.addEventListener('drop', (e) => {
-            const file = e.dataTransfer?.files?.[0];
-            if (file) handleFile(file);
-        });
-
-        els.btnLoadGsheet.addEventListener('click', () => loadGoogleSheet(els.gsheetUrlInput.value));
-
-        // 샘플 데이터 버튼 (A, B열 비어 있는 C, D, E열 형태 테스트 지원)
-        els.btnLoadSample.addEventListener('click', () => {
-            els.fileNameDisplay.textContent = '샘플 데이터 로드됨 (ISMS-P 15문항)';
-            const rows = [
-                ['', '', '주제', '오답', '정답'],
-                ...SAMPLE_DATA.map(r => ['', '', r[0], r[1], r[2]])
-            ];
-            onRawRowsLoaded(rows, '샘플 데이터 (15문항 · A/B열 빈칸 테스트)');
-        });
-
-        /**
-         * ==========================================
-         * 5. 설정 UI (분류 모드, 그룹, 문항 수)
-         * ==========================================
-         */
-        function updateGroupSelectOptions() {
-            const select = els.groupSelect;
-            select.innerHTML = '';
-
-            const allOpt = document.createElement('option');
-            allOpt.value = '__ALL__';
-            allOpt.textContent = `전체 혼합 출제 (${state.rawItems.length}개)`;
-            select.appendChild(allOpt);
-
-            if (state.mode === 'topic') {
-                els.groupSelectLabel.textContent = '주제 선택';
-                state.topics.forEach(topic => {
-                    const count = state.rawItems.filter(it => it.topic === topic).length;
-                    const opt = document.createElement('option');
-                    opt.value = topic;
-                    opt.textContent = `${topic} (${count}개)`;
-                    select.appendChild(opt);
+            const opts = ['<option value="__ALL__">전체 혼합 출제</option>'];
+            if (isTopic) {
+                state.topics.forEach(t => {
+                    opts.push(`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`);
                 });
             } else {
-                els.groupSelectLabel.textContent = '키워드 그룹 선택 (자동 추출)';
-                const sortedKeywords = Object.keys(state.keywordMap).sort((a, b) => state.keywordMap[b].length - state.keywordMap[a].length);
-                sortedKeywords.forEach(kw => {
-                    const count = state.keywordMap[kw].length;
-                    const opt = document.createElement('option');
-                    opt.value = kw;
-                    opt.textContent = `#${kw} (${count}개)`;
-                    select.appendChild(opt);
-                });
+                Object.keys(state.keywordMap)
+                    .sort((a, b) => state.keywordMap[b].length - state.keywordMap[a].length)
+                    .forEach(kw => {
+                        opts.push(`<option value="${escapeHtml(kw)}">${escapeHtml(kw)} (${state.keywordMap[kw].length})</option>`);
+                    });
             }
+            els.groupSelect.innerHTML = opts.join('');
             state.selectedGroup = '__ALL__';
         }
 
-        document.querySelectorAll('.mode-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.mode = btn.dataset.mode;
-                document.querySelectorAll('.mode-btn').forEach(b => {
-                    b.classList.remove('border-blue-600', 'bg-blue-50');
-                    b.classList.add('border-slate-200', 'bg-white');
-                });
-                btn.classList.remove('border-slate-200', 'bg-white');
-                btn.classList.add('border-blue-600', 'bg-blue-50');
-                updateGroupSelectOptions();
-            });
-        });
-
-        els.groupSelect.addEventListener('change', (e) => state.selectedGroup = e.target.value);
-        els.questionTypeSelect.addEventListener('change', (e) => state.questionType = e.target.value);
-
-        document.querySelectorAll('.count-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.questionCount = parseInt(btn.dataset.count, 10);
-                document.querySelectorAll('.count-btn').forEach(b => {
-                    b.classList.remove('border-blue-600', 'bg-blue-50', 'text-blue-700');
-                    b.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
-                });
-                btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
-                btn.classList.add('border-blue-600', 'bg-blue-50', 'text-blue-700');
-            });
-        });
-
-        /**
-         * ==========================================
-         * 6. 문제 생성 로직 (5지선다: 오답 3~4개 + 정답 1~2개)
-         * ==========================================
-         */
-        function generateQuestions() {
-            let pool = [];
-            if (state.selectedGroup === '__ALL__') {
-                pool = [...state.rawItems];
-            } else if (state.mode === 'topic') {
-                pool = state.rawItems.filter(it => it.topic === state.selectedGroup);
-            } else {
-                pool = state.keywordMap[state.selectedGroup] || [];
+        function getCandidatePool() {
+            if (state.selectedGroup === '__ALL__') return state.rawItems;
+            if (state.mode === 'topic') {
+                const list = state.rawItems.filter(x => x.topic === state.selectedGroup);
+                return list.length >= 2 ? list : state.rawItems;
             }
+            const list = state.keywordMap[state.selectedGroup] || [];
+            return list.length >= 2 ? list : state.rawItems;
+        }
 
-            const fallbackPool = [...state.rawItems];
-            if (pool.length === 0) {
-                showToast('선택한 그룹에 출제할 데이터가 없습니다.');
-                return [];
+        function buildQuestions(count, sourcePool = null) {
+            const pool = sourcePool && sourcePool.length ? sourcePool : getCandidatePool();
+            const allStatements = [];
+            pool.forEach(item => {
+                allStatements.push({ text: item.correctText, isCorrectStatement: true, topic: item.topic });
+                allStatements.push({ text: item.wrongText, isCorrectStatement: false, topic: item.topic });
+            });
+            if (state.rawItems.length > pool.length) {
+                state.rawItems.forEach(item => {
+                    allStatements.push({ text: item.correctText, isCorrectStatement: true, topic: item.topic });
+                    allStatements.push({ text: item.wrongText, isCorrectStatement: false, topic: item.topic });
+                });
             }
 
             const questions = [];
-            for (let q = 0; q < state.questionCount; q++) {
-                let type = state.questionType;
-                if (type === 'random') {
-                    type = Math.random() < 0.5 ? 'find_wrong' : 'find_correct';
+            for (let qIdx = 0; qIdx < count; qIdx++) {
+                const picked = [];
+                const usedTexts = new Set();
+
+                if (state.optionBuildMode === 'balanced') {
+                    const correctPool = shuffle(allStatements.filter(s => s.isCorrectStatement));
+                    const wrongPool = shuffle(allStatements.filter(s => !s.isCorrectStatement));
+                    const cTarget = Math.floor(Math.random() * 6); // 0~5 제한 없이 무작위
+                    for (let i = 0; i < cTarget && i < correctPool.length; i++) {
+                        picked.push(correctPool[i]);
+                        usedTexts.add(correctPool[i].text);
+                    }
+                    for (let i = 0; picked.length < 5 && i < wrongPool.length; i++) {
+                        if (!usedTexts.has(wrongPool[i].text)) {
+                            picked.push(wrongPool[i]);
+                            usedTexts.add(wrongPool[i].text);
+                        }
+                    }
                 }
 
-                const wrongCount = Math.random() < 0.5 ? 3 : 4;
-                const correctCount = 5 - wrongCount;
-
-                const shuffledPool = shuffle(pool);
-                const shuffledFallback = shuffle(fallbackPool);
-                const usedIds = new Set();
-                const options = [];
-
-                for (const item of [...shuffledPool, ...shuffledFallback]) {
-                    if (options.filter(o => o.isWrongStatement).length >= wrongCount) break;
-                    if (usedIds.has(item.id)) continue;
-                    usedIds.add(item.id);
-                    options.push({
-                        id: item.id,
-                        text: item.wrongText,
-                        isWrongStatement: true,
-                        originalCorrect: item.correctText,
-                        topic: item.topic,
-                        isTarget: type === 'find_wrong'
-                    });
+                const shuffledAll = shuffle(allStatements);
+                for (const st of shuffledAll) {
+                    if (picked.length >= 5) break;
+                    if (!usedTexts.has(st.text)) {
+                        picked.push(st);
+                        usedTexts.add(st.text);
+                    }
+                }
+                while (picked.length < 5 && shuffledAll.length) {
+                    picked.push(shuffledAll[picked.length % shuffledAll.length]);
                 }
 
-                for (const item of [...shuffledPool, ...shuffledFallback]) {
-                    if (options.filter(o => !o.isWrongStatement).length >= correctCount) break;
-                    if (usedIds.has(item.id)) continue;
-                    usedIds.add(item.id);
-                    options.push({
-                        id: item.id,
-                        text: item.correctText,
-                        isWrongStatement: false,
-                        originalCorrect: item.correctText,
-                        topic: item.topic,
-                        isTarget: type === 'find_correct'
-                    });
-                }
-
-                const groupLabel = state.selectedGroup === '__ALL__'
-                    ? (state.mode === 'topic' ? '전체 주제 혼합' : '전체 키워드 혼합')
-                    : (state.mode === 'topic' ? state.selectedGroup : `#${state.selectedGroup}`);
+                const options = shuffle(picked).slice(0, 5).map((st, idx) => ({
+                    index: idx,
+                    text: st.text,
+                    topic: st.topic,
+                    isCorrectStatement: st.isCorrectStatement,
+                    userChoice: null // 'correct' | 'wrong' | null
+                }));
 
                 questions.push({
-                    qNum: q + 1,
-                    type,
-                    groupLabel,
-                    options: shuffle(options),
-                    userSelected: new Set()
+                    id: qIdx,
+                    groupLabel: state.selectedGroup === '__ALL__' ? '전체 혼합' : state.selectedGroup,
+                    options,
+                    isCorrect: false
                 });
             }
             return questions;
         }
 
-        /**
-         * ==========================================
-         * 7. 퀴즈 화면 렌더링 및 채점
-         * ==========================================
-         */
         function startQuiz(customList = null) {
-            state.quizList = customList || generateQuestions();
-            if (state.quizList.length === 0) return;
-
+            state.quizList = customList || buildQuestions(state.questionCount);
             state.wrongQuizList = [];
             state.currentIndex = 0;
             state.scoreCorrect = 0;
             state.scoreWrong = 0;
             state.isAnswered = false;
-
-            els.setupScreen.classList.add('hidden');
-            els.resultScreen.classList.add('hidden');
-            els.quizScreen.classList.remove('hidden');
-            els.btnResetToSetup.classList.remove('hidden');
-
-            renderCurrentQuestion();
+            showScreen('quiz');
+            renderQuestion();
         }
 
-        function renderCurrentQuestion() {
+        function renderQuestion() {
             const q = state.quizList[state.currentIndex];
+            const total = state.quizList.length;
             state.isAnswered = false;
 
-            const total = state.quizList.length;
             els.progressText.textContent = `문제 ${state.currentIndex + 1} / ${total}`;
             els.progressBar.style.width = `${((state.currentIndex + 1) / total) * 100}%`;
-            els.scoreCorrect.textContent = state.scoreCorrect;
-            els.scoreWrong.textContent = state.scoreWrong;
+            els.scoreCorrect.textContent = String(state.scoreCorrect);
+            els.scoreWrong.textContent = String(state.scoreWrong);
 
-            if (q.type === 'find_wrong') {
-                els.qTypeBadge.textContent = '오답 모두 찾기';
-                els.qTypeBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
-                els.qTitle.innerHTML = `다음 5개 보기 중 ISMS-P 인증기준에 대한 <span class="text-rose-600 underline decoration-2 underline-offset-4">오답을 모두 고르세요</span>.`;
-            } else {
-                els.qTypeBadge.textContent = '정답 모두 찾기';
-                els.qTypeBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
-                els.qTitle.innerHTML = `다음 5개 보기 중 ISMS-P 인증기준에 대한 <span class="text-emerald-600 underline decoration-2 underline-offset-4">정답을 모두 고르세요</span>.`;
-            }
-
+            els.qTypeBadge.textContent = '보기별 정·오답 판별';
             els.qGroupBadge.textContent = q.groupLabel;
-            const targetCount = q.options.filter(o => o.isTarget).length;
-            els.qAnswerCountHint.textContent = `복수 선택 (${targetCount}개)`;
-
-            els.optionsContainer.innerHTML = '';
-            q.options.forEach((opt, idx) => {
-                const isSelected = q.userSelected.has(idx);
-                const card = document.createElement('div');
-                card.className = `option-card rounded-xl border-2 p-4 cursor-pointer select-none ${
-                    isSelected ? 'border-blue-600 bg-blue-50/70' : 'border-slate-200 bg-white hover:border-slate-300'
-                }`;
-
-                card.innerHTML = `
-                    <div class="flex items-start gap-3">
-                        <div class="opt-check w-6 h-6 mt-0.5 rounded-lg border-2 flex items-center justify-center shrink-0 text-xs font-bold ${
-                            isSelected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-400'
-                        }">
-                            ${idx + 1}
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-1.5 mb-1.5 hidden opt-badges"></div>
-                            <p class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">${escapeHtml(opt.text)}</p>
-                            <div class="hidden opt-correction mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900">
-                                <div class="font-bold text-emerald-700 mb-1">✔ 원래 정답(해설):</div>
-                                <p class="leading-relaxed">${escapeHtml(opt.originalCorrect)}</p>
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                card.addEventListener('click', () => {
-                    if (state.isAnswered) return;
-                    const chk = card.querySelector('.opt-check');
-                    if (q.userSelected.has(idx)) {
-                        q.userSelected.delete(idx);
-                        card.classList.remove('border-blue-600', 'bg-blue-50/70');
-                        card.classList.add('border-slate-200', 'bg-white');
-                        chk.classList.remove('border-blue-600', 'bg-blue-600', 'text-white');
-                        chk.classList.add('border-slate-300', 'bg-white', 'text-slate-400');
-                    } else {
-                        q.userSelected.add(idx);
-                        card.classList.remove('border-slate-200', 'bg-white');
-                        card.classList.add('border-blue-600', 'bg-blue-50/70');
-                        chk.classList.remove('border-slate-300', 'bg-white', 'text-slate-400');
-                        chk.classList.add('border-blue-600', 'bg-blue-600', 'text-white');
-                    }
-                });
-
-                els.optionsContainer.appendChild(card);
-            });
+            updateAnsweredCounter(q);
 
             els.resultBanner.classList.add('hidden');
             els.btnCheckAnswer.classList.remove('hidden');
             els.btnNextQuestion.classList.add('hidden');
+            els.btnNextQuestion.textContent = state.currentIndex + 1 === total ? '결과 보기 →' : '다음 문제 →';
+
+            els.optionsContainer.innerHTML = q.options.map((opt, idx) => {
+                const isOk = opt.userChoice === 'correct';
+                const isBad = opt.userChoice === 'wrong';
+                return `
+                    <div class="option-card rounded-xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-opt-idx="${idx}">
+                        <div class="text-sm sm:text-base text-slate-800 leading-relaxed flex-1">
+                            <span class="font-bold text-slate-500 mr-1.5">${idx + 1}.</span>${escapeHtml(opt.text)}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="correct"
+                                class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
+                                    isOk
+                                        ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                }">
+                                정답
+                            </button>
+                            <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="wrong"
+                                class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
+                                    isBad
+                                        ? 'bg-rose-600 text-white border-rose-600'
+                                        : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                }">
+                                오답
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateAnsweredCounter(q) {
+            const done = q.options.filter(o => o.userChoice !== null).length;
+            els.qAnswerCountHint.textContent = `선택 완료 ${done} / ${q.options.length}`;
         }
 
         function checkAnswer() {
+            if (state.isAnswered) return;
             const q = state.quizList[state.currentIndex];
-            if (q.userSelected.size === 0) {
-                showToast('최소 1개 이상의 보기를 선택해주세요.');
+            const unanswered = q.options.filter(o => o.userChoice === null).length;
+            if (unanswered > 0) {
+                showToast(`아직 선택하지 않은 보기가 ${unanswered}개 있습니다.`);
                 return;
             }
 
             state.isAnswered = true;
-            let isAllCorrect = true;
-            const cards = els.optionsContainer.querySelectorAll('.option-card');
+            let matched = 0;
 
             q.options.forEach((opt, idx) => {
-                const selected = q.userSelected.has(idx);
-                if (selected !== opt.isTarget) isAllCorrect = false;
+                const actual = opt.isCorrectStatement ? 'correct' : 'wrong';
+                const ok = opt.userChoice === actual;
+                if (ok) matched++;
 
-                const card = cards[idx];
-                const badgeBox = card.querySelector('.opt-badges');
-                badgeBox.classList.remove('hidden');
-                card.classList.remove('cursor-pointer', 'border-blue-600', 'bg-blue-50/70', 'border-slate-200', 'bg-white');
-
-                if (opt.isWrongStatement) {
-                    card.querySelector('.opt-correction').classList.remove('hidden');
-                }
-
-                const typeBadge = opt.isWrongStatement
-                    ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">오답 문장</span>`
-                    : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">정답 문장</span>`;
-
-                const pickBadge = selected
-                    ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[11px] font-bold">내 선택</span>`
-                    : '';
-
-                badgeBox.innerHTML = `${typeBadge}${pickBadge}<span class="text-[11px] text-slate-400">[${escapeHtml(opt.topic)}]</span>`;
-
-                if (opt.isTarget && selected) {
-                    card.classList.add('border-emerald-500', 'bg-emerald-50/30');
-                } else if (opt.isTarget && !selected) {
-                    card.classList.add('border-amber-400', 'bg-amber-50/40');
-                } else if (!opt.isTarget && selected) {
-                    card.classList.add('border-rose-500', 'bg-rose-50/40');
-                } else {
-                    card.classList.add('border-slate-200', 'bg-slate-50/50');
+                const card = els.optionsContainer.querySelector(`[data-opt-idx="${idx}"]`);
+                if (card) {
+                    card.classList.remove('border-slate-200', 'bg-white');
+                    card.classList.add(
+                        ok ? 'border-emerald-300' : 'border-rose-300',
+                        ok ? 'bg-emerald-50/60' : 'bg-rose-50/60'
+                    );
+                    const badge = document.createElement('div');
+                    badge.className = `text-xs font-bold mt-2 sm:mt-0 sm:ml-2 ${ok ? 'text-emerald-700' : 'text-rose-700'}`;
+                    badge.textContent = `실제: ${actual === 'correct' ? '정답' : '오답'} (${ok ? '일치' : '불일치'})`;
+                    card.appendChild(badge);
                 }
             });
 
-            if (isAllCorrect) {
+            const allMatch = matched === q.options.length;
+            q.isCorrect = allMatch;
+            if (allMatch) {
                 state.scoreCorrect++;
-                els.resultBanner.className = 'mt-5 p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-bold flex flex-wrap items-center justify-between gap-2';
-                els.resultBannerText.textContent = '정답입니다! 완벽하게 찾았습니다.';
-                els.resultBannerDetail.textContent = '';
+                els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm font-bold flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-800';
+                els.resultBannerText.textContent = '5개 보기 모두 정확히 판별했습니다!';
             } else {
                 state.scoreWrong++;
-                state.wrongQuizList.push({ ...q, userSelected: new Set() });
-                els.resultBanner.className = 'mt-5 p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-sm font-bold flex flex-wrap items-center justify-between gap-2';
-                els.resultBannerText.textContent = '오답입니다. 아래 원래 정답(해설)을 비교해 보세요.';
-                els.resultBannerDetail.textContent = '틀린 문제 모음에 저장됨';
+                state.wrongQuizList.push(q);
+                els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm font-bold flex flex-wrap items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-800';
+                els.resultBannerText.textContent = `일부 불일치가 있습니다. (${matched} / ${q.options.length} 일치)`;
             }
+            els.resultBannerDetail.textContent = '각 보기의 실제 정·오답 기준을 확인하세요.';
+            els.resultBanner.classList.remove('hidden');
 
-            els.scoreCorrect.textContent = state.scoreCorrect;
-            els.scoreWrong.textContent = state.scoreWrong;
+            els.scoreCorrect.textContent = String(state.scoreCorrect);
+            els.scoreWrong.textContent = String(state.scoreWrong);
             els.btnCheckAnswer.classList.add('hidden');
             els.btnNextQuestion.classList.remove('hidden');
-            els.btnNextQuestion.textContent = (state.currentIndex + 1 === state.quizList.length)
-                ? '최종 결과 보기'
-                : '다음 문제 →';
         }
 
         function showResultScreen() {
-            els.quizScreen.classList.add('hidden');
-            els.resultScreen.classList.remove('hidden');
-
             const total = state.quizList.length;
-            els.finalTotal.textContent = total;
-            els.finalCorrect.textContent = state.scoreCorrect;
-            els.finalWrong.textContent = state.scoreWrong;
-            els.finalSummaryText.textContent = `총 ${total}문제 중 ${state.scoreCorrect}문제를 맞혔습니다. (정답률 ${Math.round((state.scoreCorrect / total) * 100)}%)`;
-
-            if (state.wrongQuizList.length > 0) {
-                els.btnRetryWrong.classList.remove('hidden');
-                els.btnRetryWrong.textContent = `틀린 문제만 다시 풀기 (${state.wrongQuizList.length}개)`;
-            } else {
-                els.btnRetryWrong.classList.add('hidden');
-            }
+            els.finalTotal.textContent = String(total);
+            els.finalCorrect.textContent = String(state.scoreCorrect);
+            els.finalWrong.textContent = String(state.scoreWrong);
+            els.finalSummaryText.textContent = `총 ${total}문제 중 ${state.scoreCorrect}문제를 맞혔습니다.`;
+            els.btnRetryWrong.classList.toggle('hidden', state.wrongQuizList.length === 0);
+            showScreen('result');
         }
 
-        /**
-         * ==========================================
-         * 8. 화면 전환 이벤트
-         * ==========================================
-         */
+        function parseGoogleSheetUrl(url) {
+            const match = String(url || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (!match) return null;
+            const id = match[1];
+            const gidMatch = String(url).match(/[#&?]gid=([0-9]+)/);
+            const gid = gidMatch ? gidMatch[1] : '0';
+            return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
+        }
+
+        // 이벤트 바인딩
+        document.querySelectorAll('.source-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                document.querySelectorAll('.source-tab').forEach(b => {
+                    const active = b.dataset.tab === tab;
+                    b.className = `source-tab flex-1 py-2.5 px-3 rounded-lg text-sm transition ${active ? 'font-bold bg-white text-blue-700 shadow-sm' : 'font-semibold text-slate-600 hover:text-slate-900'}`;
+                });
+                els.tabPanelFile.classList.toggle('hidden', tab !== 'file');
+                els.tabPanelGsheet.classList.toggle('hidden', tab !== 'gsheet');
+            });
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.mode = btn.dataset.mode;
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    const active = b.dataset.mode === state.mode;
+                    b.className = `mode-btn p-3.5 rounded-xl border-2 text-left transition ${active ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white hover:border-slate-300'}`;
+                });
+                refreshGroupSelect();
+            });
+        });
+
+        document.querySelectorAll('.count-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.questionCount = Number(btn.dataset.count);
+                document.querySelectorAll('.count-btn').forEach(b => {
+                    const active = Number(b.dataset.count) === state.questionCount;
+                    b.className = `count-btn px-4 py-2 rounded-xl text-sm font-semibold border-2 ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'}`;
+                });
+            });
+        });
+
+        els.btnLoadSample.addEventListener('click', () => {
+            setRawRows(SAMPLE_DATA, '샘플 데이터');
+            applyMapping();
+        });
+
+        els.fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            els.fileNameDisplay.textContent = file.name;
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            setRawRows(rows, file.name);
+        });
+
+        els.dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            els.dropZone.classList.add('bg-blue-100/70');
+        });
+        els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('bg-blue-100/70'));
+        els.dropZone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            els.dropZone.classList.remove('bg-blue-100/70');
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) return;
+            els.fileNameDisplay.textContent = file.name;
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            setRawRows(rows, file.name);
+        });
+
+        els.btnLoadGsheet.addEventListener('click', async () => {
+            const csvUrl = parseGoogleSheetUrl(els.gsheetUrlInput.value);
+            els.gsheetErrorBox.classList.add('hidden');
+            if (!csvUrl) {
+                els.gsheetErrorMsg.textContent = '올바른 Google Sheets URL을 입력해 주세요.';
+                els.gsheetErrorBox.classList.remove('hidden');
+                return;
+            }
+            try {
+                els.gsheetBtnText.textContent = '불러오는 중...';
+                const res = await fetch(csvUrl);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const csvText = await res.text();
+                const wb = XLSX.read(csvText, { type: 'string' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+                setRawRows(rows, 'Google Sheets');
+            } catch (err) {
+                els.gsheetErrorMsg.textContent = `공유 설정(링크 뷰어) 또는 CORS 정책을 확인해 주세요. (${err.message})`;
+                els.gsheetErrorBox.classList.remove('hidden');
+            } finally {
+                els.gsheetBtnText.textContent = '시트 불러오기';
+            }
+        });
+
+        [els.mapTopicSelect, els.mapWrongSelect, els.mapCorrectSelect].forEach(sel => {
+            sel.addEventListener('change', () => {
+                state.colMap = {
+                    topic: Number(els.mapTopicSelect.value),
+                    wrong: Number(els.mapWrongSelect.value),
+                    correct: Number(els.mapCorrectSelect.value)
+                };
+                renderPreview();
+            });
+        });
+        els.chkHasHeader.addEventListener('change', renderPreview);
+        els.btnApplyMapping.addEventListener('click', applyMapping);
+
+        els.groupSelect.addEventListener('change', (e) => {
+            state.selectedGroup = e.target.value;
+        });
+        els.questionTypeSelect.addEventListener('change', (e) => {
+            state.optionBuildMode = e.target.value;
+        });
         els.btnStartQuiz.addEventListener('click', () => startQuiz());
+
+        els.optionsContainer.addEventListener('click', (e) => {
+            if (state.isAnswered) return;
+            const btn = e.target.closest('button[data-action="choice"]');
+            if (!btn) return;
+            const q = state.quizList[state.currentIndex];
+            const idx = Number(btn.dataset.optIdx);
+            const val = btn.dataset.val;
+            const opt = q.options[idx];
+            opt.userChoice = opt.userChoice === val ? null : val;
+            renderQuestion();
+        });
+
         els.btnCheckAnswer.addEventListener('click', checkAnswer);
         els.btnNextQuestion.addEventListener('click', () => {
             if (state.currentIndex + 1 < state.quizList.length) {
                 state.currentIndex++;
-                renderCurrentQuestion();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                renderQuestion();
             } else {
                 showResultScreen();
             }
         });
 
         els.btnRetryWrong.addEventListener('click', () => {
-            startQuiz(state.wrongQuizList.map(q => ({ ...q, userSelected: new Set() })));
+            const retry = state.wrongQuizList.map((q, idx) => ({
+                ...q,
+                id: idx,
+                isCorrect: false,
+                options: q.options.map(o => ({ ...o, userChoice: null }))
+            }));
+            startQuiz(retry);
         });
         els.btnRestartSame.addEventListener('click', () => startQuiz());
-
-        function goToSetup() {
-            els.quizScreen.classList.add('hidden');
-            els.resultScreen.classList.add('hidden');
-            els.setupScreen.classList.remove('hidden');
-            els.btnResetToSetup.classList.add('hidden');
-        }
-        els.btnBackToSetup.addEventListener('click', goToSetup);
-        els.btnResetToSetup.addEventListener('click', goToSetup);
+        els.btnBackToSetup.addEventListener('click', () => showScreen('setup'));
+        els.btnResetToSetup.addEventListener('click', () => showScreen('setup'));
     </script>
 </body>
 </html>
