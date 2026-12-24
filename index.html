@@ -266,7 +266,7 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     <span id="qTypeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-                        보기별 정·오답 판별
+                        보기별 참·거짓 판별
                     </span>
                     <span id="qGroupBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
                         주제
@@ -292,7 +292,7 @@
 
                 <div class="mt-6 flex flex-col sm:flex-row gap-3">
                     <button id="btnCheckAnswer" type="button" class="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-sm transition">
-                        정답 확인
+                        참·거짓 확인
                     </button>
                     <button id="btnNextQuestion" type="button" class="hidden flex-1 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base shadow-sm transition">
                         다음 문제 →
@@ -514,7 +514,7 @@
                 .filter(x => x.cnt > 0)
                 .map(x => x.idx);
 
-            // 기본 고정 스펙: A열(0) 주제, B열(1) 오답, C열(2) 정답
+            // 기본 고정 스펙: A열(0) 주제, B열(1) 거짓, C열(2) 참
             return {
                 maxCols,
                 colMap: { topic: 0, wrong: 1, correct: 2 },
@@ -547,8 +547,8 @@
             const headers = Array.from({ length: state.maxCols }, (_, idx) => {
                 const tags = [];
                 if (idx === topic) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">주제</span>');
-                if (idx === wrong) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">오답</span>');
-                if (idx === correct) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">정답</span>');
+                if (idx === wrong) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">거짓</span>');
+                if (idx === correct) tags.push('<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">참</span>');
                 return `<th class="px-3 py-2 font-bold whitespace-nowrap">${indexToColLetter(idx)}열${tags.join('')}</th>`;
             }).join('');
             els.previewThead.innerHTML = `<tr>${headers}</tr>`;
@@ -593,7 +593,7 @@
         function applyMapping() {
             const { topic, wrong, correct } = state.colMap;
             if (wrong < 0 || correct < 0 || wrong === correct) {
-                showToast('오답 열과 정답 열을 서로 다르게 지정해 주세요.');
+                showToast('거짓 열과 참 열을 서로 다르게 지정해 주세요.');
                 return;
             }
 
@@ -780,7 +780,7 @@
             els.scoreCorrect.textContent = String(state.scoreCorrect);
             els.scoreWrong.textContent = String(state.scoreWrong);
 
-            els.qTypeBadge.textContent = '보기별 정·오답 판별';
+            els.qTypeBadge.textContent = '보기별 참·거짓 판별';
             els.qGroupBadge.textContent = q.groupLabel;
             updateAnsweredCounter(q);
 
@@ -805,7 +805,7 @@
                                             ? 'bg-emerald-600 text-white border-emerald-600'
                                             : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                                     }">
-                                    정답
+                                    참
                                 </button>
                                 <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="wrong"
                                     class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
@@ -813,7 +813,7 @@
                                             ? 'bg-rose-600 text-white border-rose-600'
                                             : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
                                     }">
-                                    오답
+                                    거짓
                                 </button>
                             </div>
                         </div>
@@ -862,21 +862,25 @@
                                     ✓ 판별 정답
                                 </span>
                             `);
+                        } else {
+                            parts.push(`
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white">
+                                    ✕ 판별 틀림
+                                </span>
+                            `);
                         }
                         if (actual === 'wrong') {
                             const colLabel = escapeHtml(opt.correctColLetter || 'C');
                             parts.push(`
-                                <div class="${ok ? 'mt-2' : ''} text-xs sm:text-sm text-slate-800 leading-relaxed">
-                                    <span class="font-bold text-slate-900">정답(${colLabel}열):</span> ${escapeHtml(opt.answerExplanation || '-')}
+                                <div class="mt-2 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                    <span class="font-bold text-slate-900">참(${colLabel}열):</span> ${escapeHtml(opt.answerExplanation || '-')}
                                 </div>
                             `);
                         }
 
-                        if (parts.length > 0) {
-                            feedback.className = `option-feedback rounded-lg px-3 py-2.5 bg-white/95 border ${ok ? 'border-emerald-300' : 'border-rose-200'}`;
-                            feedback.innerHTML = parts.join('');
-                            feedback.classList.remove('hidden');
-                        }
+                        feedback.className = `option-feedback rounded-lg px-3 py-2.5 bg-white/95 border ${ok ? 'border-emerald-300' : 'border-rose-200'}`;
+                        feedback.innerHTML = parts.join('');
+                        feedback.classList.remove('hidden');
                     }
                 }
             });
@@ -894,7 +898,7 @@
                 els.resultBannerText.textContent = `일부 보기가 일치하지 않습니다. (${matched} / ${q.options.length})`;
             }
 
-            els.resultBannerDetail.textContent = '녹색 표시는 판별을 맞춘 보기입니다.';
+            els.resultBannerDetail.textContent = '녹색은 판별 정답, 분홍색은 판별 틀림입니다.';
             els.resultBanner.classList.remove('hidden');
 
             els.scoreCorrect.textContent = String(state.scoreCorrect);
