@@ -282,9 +282,13 @@
 
                 <div id="optionsContainer" class="space-y-3"></div>
 
-                <div id="resultBanner" class="hidden mt-5 p-4 rounded-xl border text-sm font-bold flex flex-wrap items-center justify-between gap-2">
-                    <span id="resultBannerText"></span>
-                    <span id="resultBannerDetail" class="text-xs font-medium"></span>
+                <!-- 채점 결과 배너 및 오답 시 E열(정답) 해설 영역 -->
+                <div id="resultBanner" class="hidden mt-5 p-4 rounded-xl border text-sm">
+                    <div class="font-bold flex flex-wrap items-center justify-between gap-2">
+                        <span id="resultBannerText"></span>
+                        <span id="resultBannerDetail" class="text-xs font-medium"></span>
+                    </div>
+                    <div id="wrongAnswerReview" class="hidden mt-3 pt-3 border-t border-rose-200/80 space-y-2 text-xs sm:text-sm text-slate-800"></div>
                 </div>
 
                 <div class="mt-6 flex flex-col sm:flex-row gap-3">
@@ -341,7 +345,7 @@
     </main>
 
     <footer class="py-4 text-center text-xs text-slate-400 px-4">
-        ISMS-P 오답노트 문제은행 · 모든 데이터 처리는 브라우저 내에서 로컬(정적)로 수행됩니다.
+        ISMS-P 인증제도 오답노트 문제은행 v1.0 · 모든 데이터 처리는 브라우저 내에서 로컬(정적)로 수행됩니다.
     </footer>
 
     <script>
@@ -374,7 +378,7 @@
         const state = {
             rawRows: [],
             maxCols: 0,
-            colMap: { topic: 0, wrong: 1, correct: 2 },
+            colMap: { topic: 0, wrong: 1, correct: 2, answerE: 4 },
             rawItems: [],
             topics: [],
             keywordMap: {},
@@ -437,6 +441,7 @@
             resultBanner: document.getElementById('resultBanner'),
             resultBannerText: document.getElementById('resultBannerText'),
             resultBannerDetail: document.getElementById('resultBannerDetail'),
+            wrongAnswerReview: document.getElementById('wrongAnswerReview'),
             btnCheckAnswer: document.getElementById('btnCheckAnswer'),
             btnNextQuestion: document.getElementById('btnNextQuestion'),
             finalSummaryText: document.getElementById('finalSummaryText'),
@@ -517,7 +522,8 @@
                 topic = -1;
                 [wrong, correct] = activeCols;
             }
-            return { maxCols, colMap: { topic, wrong, correct }, activeCols };
+            const answerE = maxCols > 4 ? 4 : correct;
+            return { maxCols, colMap: { topic, wrong, correct, answerE }, activeCols };
         }
 
         function populateColumnSelects() {
@@ -602,11 +608,13 @@
                 const c = String(r[correct] ?? '').trim();
                 if (!w || !c) return;
                 const t = topic >= 0 ? (String(r[topic] ?? '').trim() || '미분류') : '전체';
+                const colE = String(r[4] ?? '').trim() || c;
                 items.push({
                     id: idx,
                     topic: t,
                     wrongText: w,
                     correctText: c,
+                    answerE: colE,
                     keywords: Array.from(new Set([...extractKeywords(w), ...extractKeywords(c)]))
                 });
             });
@@ -667,13 +675,13 @@
             const pool = sourcePool && sourcePool.length ? sourcePool : getCandidatePool();
             const allStatements = [];
             pool.forEach(item => {
-                allStatements.push({ text: item.correctText, isCorrectStatement: true, topic: item.topic });
-                allStatements.push({ text: item.wrongText, isCorrectStatement: false, topic: item.topic });
+                allStatements.push({ text: item.correctText, answerE: item.answerE, isCorrectStatement: true, topic: item.topic });
+                allStatements.push({ text: item.wrongText, answerE: item.answerE, isCorrectStatement: false, topic: item.topic });
             });
             if (state.rawItems.length > pool.length) {
                 state.rawItems.forEach(item => {
-                    allStatements.push({ text: item.correctText, isCorrectStatement: true, topic: item.topic });
-                    allStatements.push({ text: item.wrongText, isCorrectStatement: false, topic: item.topic });
+                    allStatements.push({ text: item.correctText, answerE: item.answerE, isCorrectStatement: true, topic: item.topic });
+                    allStatements.push({ text: item.wrongText, answerE: item.answerE, isCorrectStatement: false, topic: item.topic });
                 });
             }
 
@@ -685,7 +693,7 @@
                 if (state.optionBuildMode === 'balanced') {
                     const correctPool = shuffle(allStatements.filter(s => s.isCorrectStatement));
                     const wrongPool = shuffle(allStatements.filter(s => !s.isCorrectStatement));
-                    const cTarget = Math.floor(Math.random() * 6); // 0~5 제한 없이 무작위
+                    const cTarget = Math.floor(Math.random() * 6);
                     for (let i = 0; i < cTarget && i < correctPool.length; i++) {
                         picked.push(correctPool[i]);
                         usedTexts.add(correctPool[i].text);
@@ -713,9 +721,10 @@
                 const options = shuffle(picked).slice(0, 5).map((st, idx) => ({
                     index: idx,
                     text: st.text,
+                    answerE: st.answerE,
                     topic: st.topic,
                     isCorrectStatement: st.isCorrectStatement,
-                    userChoice: null // 'correct' | 'wrong' | null
+                    userChoice: null
                 }));
 
                 questions.push({
@@ -754,6 +763,8 @@
             updateAnsweredCounter(q);
 
             els.resultBanner.classList.add('hidden');
+            els.wrongAnswerReview.classList.add('hidden');
+            els.wrongAnswerReview.innerHTML = '';
             els.btnCheckAnswer.classList.remove('hidden');
             els.btnNextQuestion.classList.add('hidden');
             els.btnNextQuestion.textContent = state.currentIndex + 1 === total ? '결과 보기 →' : '다음 문제 →';
@@ -805,11 +816,16 @@
 
             state.isAnswered = true;
             let matched = 0;
+            const wrongItems = [];
 
             q.options.forEach((opt, idx) => {
                 const actual = opt.isCorrectStatement ? 'correct' : 'wrong';
                 const ok = opt.userChoice === actual;
-                if (ok) matched++;
+                if (ok) {
+                    matched++;
+                } else {
+                    wrongItems.push({ idx: idx + 1, actual, userChoice: opt.userChoice, answerE: opt.answerE });
+                }
 
                 const card = els.optionsContainer.querySelector(`[data-opt-idx="${idx}"]`);
                 if (card) {
@@ -829,13 +845,26 @@
             q.isCorrect = allMatch;
             if (allMatch) {
                 state.scoreCorrect++;
-                els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm font-bold flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-800';
+                els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm bg-emerald-50 border-emerald-200 text-emerald-800';
                 els.resultBannerText.textContent = '5개 보기 모두 정확히 판별했습니다!';
+                els.wrongAnswerReview.classList.add('hidden');
             } else {
                 state.scoreWrong++;
                 state.wrongQuizList.push(q);
-                els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm font-bold flex flex-wrap items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-800';
-                els.resultBannerText.textContent = `일부 불일치가 있습니다. (${matched} / ${q.options.length} 일치)`;
+                els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm bg-rose-50 border-rose-200 text-rose-800';
+                els.resultBannerText.textContent = `오답이 있습니다. (${matched} / ${q.options.length} 일치)`;
+
+                els.wrongAnswerReview.innerHTML = wrongItems.map(w => `
+                    <div class="p-3 rounded-lg bg-white/90 border border-rose-200">
+                        <div class="font-bold text-rose-700 mb-1">
+                            보기 ${w.idx}번 · 내 선택: ${w.userChoice === 'correct' ? '정답' : '오답'} / 실제 판정: ${w.actual === 'correct' ? '정답' : '오답'}
+                        </div>
+                        <div class="text-slate-800">
+                            <span class="font-semibold text-slate-900">정답(E열):</span> ${escapeHtml(w.answerE || '-')}
+                        </div>
+                    </div>
+                `).join('');
+                els.wrongAnswerReview.classList.remove('hidden');
             }
             els.resultBannerDetail.textContent = '각 보기의 실제 정·오답 기준을 확인하세요.';
             els.resultBanner.classList.remove('hidden');
@@ -865,7 +894,6 @@
             return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
         }
 
-        // 이벤트 바인딩
         document.querySelectorAll('.source-tab').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tab = btn.dataset.tab;
@@ -960,6 +988,7 @@
         [els.mapTopicSelect, els.mapWrongSelect, els.mapCorrectSelect].forEach(sel => {
             sel.addEventListener('change', () => {
                 state.colMap = {
+                    ...state.colMap,
                     topic: Number(els.mapTopicSelect.value),
                     wrong: Number(els.mapWrongSelect.value),
                     correct: Number(els.mapCorrectSelect.value)
