@@ -61,7 +61,7 @@
                 </div>
                 <div>
                     <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">ISMS-P 인증제도 오답노트 문제은행 v1.0</h1>
-                    <p class="text-[11px] sm:text-xs text-slate-500">Excel / CSV / Google Sheets · 자동 열 감지 &amp; 보기별 정·오답 판별</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">A열 주제 · B열 오답 · C열 정답 · 보기별 정·오답 판별</p>
                 </div>
             </div>
             <button id="btnResetToSetup" type="button" class="hidden text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
@@ -87,7 +87,7 @@
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">1. 오답노트 데이터 불러오기</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            A·B열이 비어 있는 C·D·E열 시트나 A·B·C열 시트 모두 자동으로 인식합니다.
+                            기본 구조는 <strong>A열: 주제 · B열: 오답 · C열: 정답</strong>입니다.
                         </p>
                     </div>
                     <button id="btnLoadSample" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition shrink-0">
@@ -151,7 +151,7 @@
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">2. 데이터 미리보기 및 열(Column) 지정</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                            상위 5행을 확인하고 <strong>주제 / 오답 / 정답</strong>이 들어 있는 열을 맞춰주세요.
+                            상위 5행을 확인하고 <strong>주제(A) / 오답(B) / 정답(C)</strong> 열을 맞춰주세요.
                         </p>
                     </div>
                     <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
@@ -282,13 +282,12 @@
 
                 <div id="optionsContainer" class="space-y-3"></div>
 
-                <!-- 채점 결과 배너 및 오답 판정 보기(정·오답 여부 무관)의 E열 해설 영역 -->
+                <!-- 채점 결과 요약 배너 -->
                 <div id="resultBanner" class="hidden mt-5 p-4 rounded-xl border text-sm">
                     <div class="font-bold flex flex-wrap items-center justify-between gap-2">
                         <span id="resultBannerText"></span>
                         <span id="resultBannerDetail" class="text-xs font-medium"></span>
                     </div>
-                    <div id="wrongAnswerReview" class="hidden mt-3 pt-3 border-t border-slate-200/80 space-y-2 text-xs sm:text-sm text-slate-800"></div>
                 </div>
 
                 <div class="mt-6 flex flex-col sm:flex-row gap-3">
@@ -357,6 +356,7 @@
             "CCTV", "재해복구", "위험평가", "내부감사", "분리보관", "마스킹", "복구"
         ];
 
+        // A열: 주제 · B열: 오답 · C열: 정답
         const SAMPLE_DATA = [
             ["관리체계 수립 및 운영", "정보보호 및 개인정보보호 정책은 최초 1회만 제정하면 되며, 환경 변화가 있더라도 연 1회 검토할 필요는 없다.", "정보보호 및 개인정보보호 정책은 연 1회 이상 정기적으로 검토하여 환경 변화 등을 반영하고, 변경 시 경영진의 승인을 받아야 한다."],
             ["관리체계 수립 및 운영", "위험평가는 시스템 도입 시점에만 1회 수행하며, 정기적인 위험평가 주기는 수립하지 않아도 된다.", "조직은 관리적·기술적·물리적 영역에 대해 연 1회 이상 정기적인 위험평가를 수행하고 수용 가능한 위험 수준을 정해야 한다."],
@@ -378,7 +378,7 @@
         const state = {
             rawRows: [],
             maxCols: 0,
-            colMap: { topic: 0, wrong: 1, correct: 2, answerE: 4 },
+            colMap: { topic: 0, wrong: 1, correct: 2 },
             rawItems: [],
             topics: [],
             keywordMap: {},
@@ -441,7 +441,6 @@
             resultBanner: document.getElementById('resultBanner'),
             resultBannerText: document.getElementById('resultBannerText'),
             resultBannerDetail: document.getElementById('resultBannerDetail'),
-            wrongAnswerReview: document.getElementById('wrongAnswerReview'),
             btnCheckAnswer: document.getElementById('btnCheckAnswer'),
             btnNextQuestion: document.getElementById('btnNextQuestion'),
             finalSummaryText: document.getElementById('finalSummaryText'),
@@ -503,7 +502,7 @@
         }
 
         function autoDetectColumns(rows) {
-            const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+            const maxCols = Math.max(3, rows.reduce((m, r) => Math.max(m, r.length), 0));
             const nonEmptyCounts = Array.from({ length: maxCols }, () => 0);
             rows.slice(0, 20).forEach(r => {
                 for (let c = 0; c < maxCols; c++) {
@@ -515,15 +514,12 @@
                 .filter(x => x.cnt > 0)
                 .map(x => x.idx);
 
-            let topic = 0, wrong = 1, correct = 2;
-            if (activeCols.length >= 3) {
-                [topic, wrong, correct] = activeCols.slice(0, 3);
-            } else if (activeCols.length === 2) {
-                topic = -1;
-                [wrong, correct] = activeCols;
-            }
-            const answerE = maxCols > 4 ? 4 : correct;
-            return { maxCols, colMap: { topic, wrong, correct, answerE }, activeCols };
+            // 기본 고정 스펙: A열(0) 주제, B열(1) 오답, C열(2) 정답
+            return {
+                maxCols,
+                colMap: { topic: 0, wrong: 1, correct: 2 },
+                activeCols
+            };
         }
 
         function populateColumnSelects() {
@@ -601,6 +597,7 @@
                 return;
             }
 
+            const correctColLetter = indexToColLetter(correct);
             const dataRows = els.chkHasHeader.checked ? state.rawRows.slice(1) : state.rawRows;
             const items = [];
             dataRows.forEach((r, idx) => {
@@ -608,13 +605,13 @@
                 const c = String(r[correct] ?? '').trim();
                 if (!w || !c) return;
                 const t = topic >= 0 ? (String(r[topic] ?? '').trim() || '미분류') : '전체';
-                const colE = String(r[4] ?? '').trim() || c;
                 items.push({
                     id: idx,
                     topic: t,
                     wrongText: w,
                     correctText: c,
-                    answerE: colE,
+                    answerExplanation: c,
+                    correctColLetter,
                     keywords: Array.from(new Set([...extractKeywords(w), ...extractKeywords(c)]))
                 });
             });
@@ -675,13 +672,37 @@
             const pool = sourcePool && sourcePool.length ? sourcePool : getCandidatePool();
             const allStatements = [];
             pool.forEach(item => {
-                allStatements.push({ text: item.correctText, answerE: item.answerE, isCorrectStatement: true, topic: item.topic });
-                allStatements.push({ text: item.wrongText, answerE: item.answerE, isCorrectStatement: false, topic: item.topic });
+                allStatements.push({
+                    text: item.correctText,
+                    answerExplanation: item.answerExplanation,
+                    correctColLetter: item.correctColLetter,
+                    isCorrectStatement: true,
+                    topic: item.topic
+                });
+                allStatements.push({
+                    text: item.wrongText,
+                    answerExplanation: item.answerExplanation,
+                    correctColLetter: item.correctColLetter,
+                    isCorrectStatement: false,
+                    topic: item.topic
+                });
             });
             if (state.rawItems.length > pool.length) {
                 state.rawItems.forEach(item => {
-                    allStatements.push({ text: item.correctText, answerE: item.answerE, isCorrectStatement: true, topic: item.topic });
-                    allStatements.push({ text: item.wrongText, answerE: item.answerE, isCorrectStatement: false, topic: item.topic });
+                    allStatements.push({
+                        text: item.correctText,
+                        answerExplanation: item.answerExplanation,
+                        correctColLetter: item.correctColLetter,
+                        isCorrectStatement: true,
+                        topic: item.topic
+                    });
+                    allStatements.push({
+                        text: item.wrongText,
+                        answerExplanation: item.answerExplanation,
+                        correctColLetter: item.correctColLetter,
+                        isCorrectStatement: false,
+                        topic: item.topic
+                    });
                 });
             }
 
@@ -721,7 +742,8 @@
                 const options = shuffle(picked).slice(0, 5).map((st, idx) => ({
                     index: idx,
                     text: st.text,
-                    answerE: st.answerE,
+                    answerExplanation: st.answerExplanation,
+                    correctColLetter: st.correctColLetter || 'C',
                     topic: st.topic,
                     isCorrectStatement: st.isCorrectStatement,
                     userChoice: null
@@ -763,8 +785,6 @@
             updateAnsweredCounter(q);
 
             els.resultBanner.classList.add('hidden');
-            els.wrongAnswerReview.classList.add('hidden');
-            els.wrongAnswerReview.innerHTML = '';
             els.btnCheckAnswer.classList.remove('hidden');
             els.btnNextQuestion.classList.add('hidden');
             els.btnNextQuestion.textContent = state.currentIndex + 1 === total ? '결과 보기 →' : '다음 문제 →';
@@ -773,28 +793,31 @@
                 const isOk = opt.userChoice === 'correct';
                 const isBad = opt.userChoice === 'wrong';
                 return `
-                    <div class="option-card rounded-xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-opt-idx="${idx}">
-                        <div class="text-sm sm:text-base text-slate-800 leading-relaxed flex-1">
-                            <span class="font-bold text-slate-500 mr-1.5">${idx + 1}.</span>${escapeHtml(opt.text)}
+                    <div class="option-card rounded-xl border border-slate-200 bg-white p-4 space-y-3" data-opt-idx="${idx}">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-sm sm:text-base text-slate-800 leading-relaxed flex-1">
+                                <span class="font-bold text-slate-500 mr-1.5">${idx + 1}.</span>${escapeHtml(opt.text)}
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="correct"
+                                    class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
+                                        isOk
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                            : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                    }">
+                                    정답
+                                </button>
+                                <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="wrong"
+                                    class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
+                                        isBad
+                                            ? 'bg-rose-600 text-white border-rose-600'
+                                            : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                    }">
+                                    오답
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="correct"
-                                class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
-                                    isOk
-                                        ? 'bg-emerald-600 text-white border-emerald-600'
-                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                }">
-                                정답
-                            </button>
-                            <button type="button" data-action="choice" data-opt-idx="${idx}" data-val="wrong"
-                                class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition ${
-                                    isBad
-                                        ? 'bg-rose-600 text-white border-rose-600'
-                                        : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                                }">
-                                오답
-                            </button>
-                        </div>
+                        <div class="option-feedback hidden"></div>
                     </div>
                 `;
             }).join('');
@@ -816,36 +839,45 @@
 
             state.isAnswered = true;
             let matched = 0;
-            const wrongStatementReviews = [];
 
             q.options.forEach((opt, idx) => {
                 const actual = opt.isCorrectStatement ? 'correct' : 'wrong';
                 const ok = opt.userChoice === actual;
-                if (ok) {
-                    matched++;
-                }
-
-                // 실제 판정이 '오답'인 보기면 문제 정답 여부와 무관하게 E열 정답 해설 수집
-                if (actual === 'wrong') {
-                    wrongStatementReviews.push({
-                        idx: idx + 1,
-                        ok,
-                        userChoice: opt.userChoice,
-                        answerE: opt.answerE
-                    });
-                }
+                if (ok) matched++;
 
                 const card = els.optionsContainer.querySelector(`[data-opt-idx="${idx}"]`);
                 if (card) {
                     card.classList.remove('border-slate-200', 'bg-white');
                     card.classList.add(
-                        ok ? 'border-emerald-300' : 'border-rose-300',
-                        ok ? 'bg-emerald-50/60' : 'bg-rose-50/60'
+                        ok ? 'border-emerald-400' : 'border-rose-300',
+                        ok ? 'bg-emerald-50/70' : 'bg-rose-50/60'
                     );
-                    const badge = document.createElement('div');
-                    badge.className = `text-xs font-bold mt-2 sm:mt-0 sm:ml-2 ${ok ? 'text-emerald-700' : 'text-rose-700'}`;
-                    badge.textContent = `실제: ${actual === 'correct' ? '정답' : '오답'} (${ok ? '일치' : '불일치'})`;
-                    card.appendChild(badge);
+
+                    const feedback = card.querySelector('.option-feedback');
+                    if (feedback) {
+                        const parts = [];
+                        if (ok) {
+                            parts.push(`
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white">
+                                    ✓ 판별 정답
+                                </span>
+                            `);
+                        }
+                        if (actual === 'wrong') {
+                            const colLabel = escapeHtml(opt.correctColLetter || 'C');
+                            parts.push(`
+                                <div class="${ok ? 'mt-2' : ''} text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                    <span class="font-bold text-slate-900">정답(${colLabel}열):</span> ${escapeHtml(opt.answerExplanation || '-')}
+                                </div>
+                            `);
+                        }
+
+                        if (parts.length > 0) {
+                            feedback.className = `option-feedback rounded-lg px-3 py-2.5 bg-white/95 border ${ok ? 'border-emerald-300' : 'border-rose-200'}`;
+                            feedback.innerHTML = parts.join('');
+                            feedback.classList.remove('hidden');
+                        }
+                    }
                 }
             });
 
@@ -859,26 +891,10 @@
                 state.scoreWrong++;
                 state.wrongQuizList.push(q);
                 els.resultBanner.className = 'mt-5 p-4 rounded-xl border text-sm bg-rose-50 border-rose-200 text-rose-800';
-                els.resultBannerText.textContent = `오답이 있습니다. (${matched} / ${q.options.length} 일치)`;
+                els.resultBannerText.textContent = `일부 보기가 일치하지 않습니다. (${matched} / ${q.options.length})`;
             }
 
-            if (wrongStatementReviews.length > 0) {
-                els.wrongAnswerReview.innerHTML = wrongStatementReviews.map(item => `
-                    <div class="p-3 rounded-lg bg-white/95 border ${item.ok ? 'border-emerald-200' : 'border-rose-200'}">
-                        <div class="font-bold ${item.ok ? 'text-emerald-700' : 'text-rose-700'} mb-1">
-                            보기 ${item.idx}번 (실제 오답 · ${item.ok ? '오답 맞힘' : '판별 불일치'}) · 내 선택: ${item.userChoice === 'correct' ? '정답' : '오답'}
-                        </div>
-                        <div class="text-slate-800">
-                            <span class="font-semibold text-slate-900">정답(E열):</span> ${escapeHtml(item.answerE || '-')}
-                        </div>
-                    </div>
-                `).join('');
-                els.wrongAnswerReview.classList.remove('hidden');
-            } else {
-                els.wrongAnswerReview.classList.add('hidden');
-            }
-
-            els.resultBannerDetail.textContent = '각 보기의 실제 정·오답 기준을 확인하세요.';
+            els.resultBannerDetail.textContent = '녹색 표시는 판별을 맞춘 보기입니다.';
             els.resultBanner.classList.remove('hidden');
 
             els.scoreCorrect.textContent = String(state.scoreCorrect);
@@ -1000,7 +1016,6 @@
         [els.mapTopicSelect, els.mapWrongSelect, els.mapCorrectSelect].forEach(sel => {
             sel.addEventListener('change', () => {
                 state.colMap = {
-                    ...state.colMap,
                     topic: Number(els.mapTopicSelect.value),
                     wrong: Number(els.mapWrongSelect.value),
                     correct: Number(els.mapCorrectSelect.value)
